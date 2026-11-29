@@ -1,0 +1,3398 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+\newcommand{\ind}{\mathbf 1}
+\newcommand{\IF}{\mathrm{IF}}
+\newcommand{\rn}[1]{\textcolor{blue!60!black}{\textsuperscript{[#1]}}}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\setcounter{tocdepth}{2}
+
+\title{Independent verification of the $\rho_{\mathrm P}$ manuscript:\\ derivations and review\\[4pt]
+\large Transcriptions of the handwritten derivations, checks and review notes}
+\author{Jialiang Yao}
+\date{Revised version, 28 November 2026}
+
+\begin{document}
+\maketitle
+
+\noindent Target: the manuscript dated 20 November 2026 (code snapshot v1.0.1).
+Each verification item has its own section. The transcription reproduces the
+handwritten pages as written (code checks are translated from Chinese) and is not
+corrected. Blue markers such as \rn{N1} point to the review notes that follow;
+the notes are numbered consecutively across items. R1--R6 always refer to the
+regularity conditions of S1.0. Section~\ref{sec:log} collects the verification log.
+This revised version corrects eight review notes after a reading by Johan F.
+Hoorn. The corrections are listed below. None of them concerns the manuscript.
+
+\section*{Revision of 28 November 2026}
+\addcontentsline{toc}{section}{Revision of 28 November 2026}
+
+All eight corrections concern the review notes, not the handwritten derivations
+or the manuscript. No conclusion of the verification changes.
+\begin{enumerate}[leftmargin=2em,nosep]
+\item \textbf{N24, N84 and the B2 log row.} Van der Vaart's Theorem~5.21 assumes
+a score that is Lipschitz in the parameter, which the median and MAD indicator
+scores violate. The step is now described as a Z-estimator linearization based on
+the empirical-process conditions verified in S1.3, not as a direct application of
+Theorem~5.21 to the whole score vector.
+\item \textbf{N15, N16.} Replaced by a direct differentiability-and-local-bound
+argument that uses only the no-mass condition of R3 at $T\pm cs$.
+\item \textbf{N25.} Symmetry is a sufficient condition for the cancellation in
+$\hat B$, not a necessary one.
+\item \textbf{A5, variance check.} $V_\rho$ needs fourth-order profile moments, and
+the Monte Carlo error of an average of $H^2$ involves eighth-order terms. The
+population values now come from numerical integration: $V_\rho=8.59$ for the A3
+law and $V_\rho=2.705$ (previously the simulated $2.748$) for the $\sigma=0.5$ law.
+\item \textbf{N36.} The rescaling invariance needs $\lambda>0$.
+\item \textbf{A6, results.} Under independence the unrestricted and direct-only
+procedures are asymptotically equivalent, and their simulated rejection rates
+agree to the precision displayed. They do not coincide exactly.
+\item \textbf{N43.} $b-\beta a$ is the regression residual only up to a constant.
+\item \textbf{N72.} $\mathcal G$ is exactly the event on which no residual changes
+sign, hence a sufficient condition for (11). The first version called it the
+exact condition for (11), which was not shown.
+\end{enumerate}
+
+\section*{Summary of the verification}
+\addcontentsline{toc}{section}{Summary of the verification}
+
+\textbf{Scope.} All thirteen items of the verification plan were carried out:
+the formula layer A1--A7 (formulas (2)--(11) and Proposition~1) and the
+proof-logic layer B1--B6 (S1.1--S1.9). For each item Jialiang Yao first derived
+the result by hand with the supplement closed (27 handwritten pages, collected in
+the companion PDF), then compared it with the paper. This document transcribes
+those pages and records a review of every step, numerical checks (finite
+differences, contamination derivatives, quadrature and Monte Carlo), and, where
+the item has code, a line-by-line check of \texttt{src/cdelta.py} at v1.0.1.
+The transcription, the review notes and the additional numerical checks were
+prepared with an AI assistant (Claude) only after each derivation was complete,
+and Jialiang Yao checked every note.
+
+\textbf{Outcome for the paper.} No error was found in any formula, proof step or
+stated condition. Every displayed formula agrees with the independent derivation,
+with the numerical checks and with the code. The review found six text items:
+three typo-level (the $P$/$E$ notation in S1.2 and two punctuation slips around
+formula (6)), one precision fix in Section~4 that Jialiang Yao found (``changes
+sign'' should be ``may change sign''), and two optional style or structure
+changes (S1.5 and S1.6). They are listed in Section~\ref{sec:updates} and are
+applied in the manuscript version dated 28 November 2026.
+
+\textbf{Outcome for the code.} The implemented formulas, defaults and density
+bandwidth match the paper. Three code-level remarks need no change to any
+reported result: the one-pass variance formula loses precision only for an almost
+degenerate margin (N40); the optional \texttt{hc0}/\texttt{hc1} divisors are not
+described in the paper (N53); and the legacy IRLS residual, which S1.7 and S2.2
+already document, corresponds to a location error of about $10^{-6}$ (N26, N88).
+
+\textbf{Outcome for the handwritten derivations.} The 95 review notes mostly ask
+for limit steps, theorem names or conditions to be written out. A few correct
+slips in the notebook itself (for example N32, N79, N80 and N86). None of them
+changes a conclusion.
+
+\textbf{Corollary~1.} Its proof needs no separate derivation: B1 gives
+consistency and local identification of the midpoint median and MAD, B2 gives the
+trap argument for the Huber root and the residual rule of S1.7 (including the
+bracket construction), A5 and S1.5 give the Gaussian-KDE consistency with the
+sample-SD bandwidth, and B3 gives the class conditions R6 with localized
+coefficients. Together these are R5 and R6 for the specified procedure.
+
+\textbf{Not done.} The optional sample-version sensitivity curve (refit after
+adding one point to a large sample) was not run; its population version is in A4.
+
+\tableofcontents
+
+\section{A1: influence functions of the median and the MAD}\label{sec:A1}
+
+Target: formulas (3) and (4) (Section 3.1, S1.1, R2). Handwritten pages: A1
+pp.~1--4 (steps 1--6) and a code check.
+
+\subsection{Transcription}
+\subsubsection*{Page 1}
+
+$(X,Y)\to(T_X,T_Y)$,\quad $a=|X-T_X|$,\quad $b=|Y-T_Y|$,\quad $\rho_{\mathrm P}=\mathrm{Corr}(a,b)$.
+
+$m=\mathrm{Med}(W)$,\quad $d=W-m$\rn{N1},\quad $s=k\cdot d$ ($k$ is a fixed constant),\quad
+$T$: under scale $s$, the total Huber is $0$\rn{N2}.
+
+The median is cutting the probability into half.
+
+\textbf{For formula (3):}
+\[
+\IF_m(w)=\frac{\tfrac12-\ind\{w\le m\}}{f(m)}.
+\]
+
+\textbf{Proof.} Let the distribution function of $W$ be $F$, so $F(m)=\tfrac12$.
+Now decrease the weight of the original distribution to $(1-\varepsilon)$, then
+consider putting all the remaining $\varepsilon$ at the point $w$:
+$1-(1-\varepsilon)=\varepsilon$. The cumulative probability of the new
+distribution lying to the left of $x$ is
+\[
+F_\varepsilon(x)=(1-\varepsilon)F(x)+\varepsilon\,\ind\{w\le x\}.
+\]
+
+\emph{Check}\rn{N3}: let $W\sim U(0,1)$. The old median is $0.5$. Put $1\%$ ($\varepsilon$)
+at $w=0.2$. To move the cumulative probability to $0.5$
+[$1-0.99\times0.5=0.495$], we should move the median to the left. So we have
+$0.99\,m_\varepsilon+0.01=0.5$, giving $m_\varepsilon=0.495$. Therefore the moving
+unit of the median should be divided by the proportion to get
+\[
+\frac{0.495-0.5}{0.01}=-0.505.
+\]
+
+For the generalized case, we can consider a fixed $w\ne m$. If $\varepsilon$ is small
+enough, we should have the new median and the old median on the same side\rn{N4}.
+So if we let $I_m=\ind\{w\le m\}$, then
+\[
+(1-\varepsilon)F(m_\varepsilon)+\varepsilon I_m=\tfrac12,
+\qquad
+F(m_\varepsilon)-\tfrac12=\frac{\varepsilon}{1-\varepsilon}\Bigl(\tfrac12-I_m\Bigr).
+\]
+Since $F(m)=\tfrac12$,
+\[
+F(m_\varepsilon)-F(m)=\frac{\varepsilon}{1-\varepsilon}\Bigl(\tfrac12-I_m\Bigr).
+\]
+
+\subsubsection*{Page 2}
+
+We know that the density is $f(m)$, which is the slope of the CDF at $m$.
+Therefore the change of the probability is $f(m)(m_\varepsilon-m)$\rn{N5}; then,
+dividing by $\varepsilon$ and taking the limit, we get
+\[
+\IF_m(w)=\frac{\tfrac12-\ind\{w\le m\}}{f(m)},
+\]
+which is (3).
+
+\textbf{For formula (4):}
+\[
+\IF_d(w)=\frac{\tfrac12-\ind\{|w-m|\le d\}-\{f(m+d)-f(m-d)\}\IF_m(w)}{f(m+d)+f(m-d)}.
+\]
+
+\textbf{Proof.} We know that $d=W-m$\rn{N1}, so we can have
+$P(m-d\le W\le m+d)=\tfrac12$. Consider the center $u$ and radius $r$; the
+probability in the interval is $H(u,r)=F(u+r)-F(u-r)$. Denote
+$f_+=f(m+d)$ and $f_-=f(m-d)$.
+
+After the operation, the center and radius of the interval have changed to
+$m_\varepsilon$ and $d_\varepsilon$. In the three fixed boundaries $m$, $m-d$, $m+d$
+for $w$, the newly added points are not in the interval, and the local
+distribution remains the same\rn{N6}.
+
+Let $I_d=\ind\{|w-m|\le d\}$. The function is
+\[
+(1-\varepsilon)H(m_\varepsilon,d_\varepsilon)+\varepsilon I_d=\tfrac12 .
+\]
+Taking the derivative at $\varepsilon=0$\rn{N6}, we get
+\[
+\underbrace{-\tfrac12+I_d}_{\text{change of probability}}
++\underbrace{(f_+-f_-)\IF_m(w)}_{\text{center movement}}
++\underbrace{(f_++f_-)\IF_d(w)}_{\text{radius movement}}=0,
+\]
+where $\IF_d(w)$ is the target. Solving for $\IF_d(w)$,
+\[
+\IF_d(w)=\frac{\tfrac12-\ind\{|w-m|\le d\}-(f_+-f_-)\IF_m(w)}{f_++f_-},
+\qquad f_+=f(m+d),\ f_-=f(m-d),
+\]
+which is (4).
+
+
+\subsubsection*{Page 3 (step 5: estimating-equation route)}
+
+Next, denote $f_0=f(m)$, $D=f_+-f_-$, $Q=f_++f_-$. Define
+\[
+\xi(w;u,r)=\begin{pmatrix}\ind\{w\le u\}-\tfrac12\\[2pt] \ind\{|w-u|\le r\}-\tfrac12\end{pmatrix},
+\]
+and at $(u,r)=(m,d)$ the probability of both events is $\tfrac12$, so
+$E_F\{\xi(W;m,d)\}=0$. At the real value\rn{N8} we have
+\[
+g(u,r)=\begin{pmatrix}F(u)-\tfrac12\\[2pt] F(u+r)-F(u-r)-\tfrac12\end{pmatrix}.
+\]
+Then find the partial derivatives in $u$ and $r$ at $(m,d)$:
+\[
+J_{A1}=\begin{pmatrix}f_0&0\\ D&Q\end{pmatrix}.
+\]
+Since R2 can promise that $f_0Q>0$, this matrix should be invertible.
+
+Let $\theta_\varepsilon=(m_\varepsilon,d_\varepsilon)^\top$. For a contaminating point $w$ at a fixed
+point avoiding $m$, $m-d$, $m+d$, the function after contamination is
+\[
+(1-\varepsilon)\,g(\theta_\varepsilon)+\varepsilon\,\xi(w;\theta_\varepsilon)=0 .
+\]
+Find the derivative at $\varepsilon=0$: the weight derivative of the first term
+gives $-g(m,d)=0$\rn{N8}, and the second term gives $\xi(w;m,d)$. So
+\[
+J_{A1}\begin{pmatrix}\IF_m(w)\\ \IF_d(w)\end{pmatrix}
+=-\begin{pmatrix}I_m-\tfrac12\\[2pt] I_d-\tfrac12\end{pmatrix},
+\qquad I_m=\ind\{w\le m\},\quad I_d=\ind\{|w-m|\le d\}.
+\]
+
+\subsubsection*{Page 4 (step 5 continued; step 6: boundary cases)}
+
+Solve the system line by line. For the first line,
+$f_0\IF_m(w)=\tfrac12-I_m$, so $\IF_m(w)=(\tfrac12-I_m)/f_0$. For the second line,
+$D\,\IF_m(w)+Q\,\IF_d(w)=\tfrac12-I_d$, so
+\[
+\IF_d(w)=\frac{\tfrac12-I_d-D\,\IF_m(w)}{Q}.
+\]
+
+\emph{Case: the contaminating point is at the median, $w=m$.}\rn{N9} We have
+$F_\varepsilon(m^-)=\tfrac{1-\varepsilon}2<\tfrac12$ and $F_\varepsilon(m)=\tfrac{1+\varepsilon}2>\tfrac12$,
+so $m_\varepsilon=m$ and $\IF_m(m)=0$. If we substitute $w=m$ into (3) we get
+$-\tfrac1{2f_0}$. [Crossed-out text omitted.]
+
+For the MAD, the center stays at $m$, so with $H(u,r)=F(u+r)-F(u-r)$,
+\[
+(1-\varepsilon)H(m,d_\varepsilon)+\varepsilon=\tfrac12 .
+\]
+Find the derivative and get $Q\,d_0'+\tfrac12=0$, so $\IF_d(m)=-\tfrac1{2Q}$.\rn{N10}
+
+\emph{Case: the MAD points $w=m+d$ and $w=m-d$ contain exactly the
+contaminating point.}\rn{N11} We can calculate $a=m_0'$ first: for the upper
+point $a=\tfrac1{2f_0}$, for the lower point $a=-\tfrac1{2f_0}$. We can observe that
+the distance between the contaminating point and the new center is
+decreasing, and we have $r_0'=-\tfrac1{2f_0}$. Since in all situations we can
+have
+\[
+d_\varepsilon=\operatorname{med}\{d_{\mathrm{in},\varepsilon},\,r_\varepsilon,\,d_{\mathrm{out},\varepsilon}\},
+\]
+and all three terms equal $d$ at $\varepsilon=0$, the right derivative at the real
+endpoint is
+\[
+\IF_d(w)=\operatorname{med}\Bigl\{b_{\mathrm{in}},\,-\tfrac1{2f_0},\,b_{\mathrm{out}}\Bigr\},\qquad w=m\pm d .
+\]
+
+\subsubsection*{Code check: \texttt{src/cdelta.py}, lines 814--820 (translated)}
+
+In this code, lines 806--808 first pass the density evaluation points in the
+order $(\hat m,\ \hat m+\hat d,\ \hat m-\hat d)$, so \texttt{density\_upper} corresponds to
+$f_+$ and \texttt{density\_lower} to $f_-$. This order of arguments is why
+line 818 must use upper minus lower. The line-by-line correspondence\rn{N12} is:
+\begin{itemize}[leftmargin=2em]
+\item Line 814 computes \texttt{median\_if}, corresponding to $(\tfrac12-I_m)/f_0$ in (3).
+\item Lines 815--817 compute the constant term and the interval indicator in
+the numerator of the MAD influence function, corresponding to $\tfrac12-I_d$.
+\item Line 818 subtracts the product of the density difference $D=f_+-f_-$ and
+\texttt{median\_if}, corresponding to $-D\,\IF_m(w)$.
+\item Line 819 divides the numerator by the sum of the two endpoint densities,
+the denominator $Q=f_++f_-$.
+\item Line 820 computes \texttt{scale\_if}, corresponding to $k\,\IF_d(w)$, which
+carries the influence of the raw MAD to the scaled MAD.
+\end{itemize}
+
+\subsection{Review}
+\subsubsection*{Are formulas (3) and (4) correct?}
+
+Yes. Both agree with your derivation and with the classical results for the
+median and the MAD. Using
+$\tfrac12-\ind\{w\le m\}=\tfrac12\operatorname{sign}(w-m)$ and
+$\tfrac12-\ind\{|w-m|\le d\}=\tfrac12\operatorname{sign}(|w-m|-d)$ for $w$ off the
+boundaries, (4) is the familiar MAD influence function
+\[
+\IF_d(w)=\frac{\operatorname{sign}(|w-m|-d)-\dfrac{f_+-f_-}{f(m)}\operatorname{sign}(w-m)}{2(f_++f_-)} .
+\]
+A finite-difference check under the standard lognormal law
+($m=1$, $d=0.5988$, $f(m)=0.3989$, $f_+=0.2235$, $f_-=0.6553$, $\varepsilon=10^{-6}$)
+matches (3) and (4) in all four regions of $w$:
+
+\begin{center}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Region of $w$ & $w$ & $(m_\varepsilon-m)/\varepsilon$ & $\IF_m(w)$ & $(d_\varepsilon-d)/\varepsilon=\IF_d(w)$\\
+\midrule
+$w<m-d$ & 0.2 & $-1.2533$ & $-1.2533$ & $-0.0468$\\
+$m-d\le w\le m$ & 0.8 & $-1.2533$ & $-1.2533$ & $-1.1847$\\
+$m<w\le m+d$ & 1.5 & $\phantom{-}1.2533$ & $\phantom{-}1.2533$ & $\phantom{-}0.0468$\\
+$w>m+d$ & 4.0 & $\phantom{-}1.2533$ & $\phantom{-}1.2533$ & $\phantom{-}1.1847$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The finite differences and the formulas agree to four decimals in every row.
+
+\subsubsection*{Is the proof correct?}
+
+The structure is correct and both results are right. The contamination
+model, the two defining equations and the three-part decomposition for (4)
+are exactly the right argument. What is missing is mainly the justification
+of the limit steps, together with two notation slips.
+
+\begin{enumerate}[label={[N\arabic*]},leftmargin=3.4em]
+\item \textbf{Notation slip (typo).} ``$d=W-m$'' appears twice. The MAD is a
+population constant, $d=\mathrm{Med}|W-m|$, defined by $P(|W-m|\le d)=\tfrac12$.
+Page~2 then uses this correct defining equation.
+\item \textbf{Wording.} Define $T$ by $E\,\psi_c\{(W-T)/s\}=0$, rather than
+``the total Huber is 0''.
+\item \textbf{The uniform check is consistent, and exact in the limit.}
+$F_\varepsilon(0.5)=0.99\times0.5+0.01=0.505>\tfrac12$, so the median moves left.
+The bracket $1-0.99\times0.5=0.495$ is the mass to the right of $0.5$, which is
+fine but worth saying. Exactly, $m_\varepsilon=0.49/0.99\approx0.49495$ and
+$(m_\varepsilon-m)/\varepsilon=-0.5/0.99\approx-0.505$, while $\IF_m(0.2)=-0.5$.
+The gap is the factor $1/(1-\varepsilon)$, which tends to $1$.
+\item \textbf{State ``same side'' precisely.} What is needed is that
+$\ind\{w\le m_\varepsilon\}=\ind\{w\le m\}$ for small $\varepsilon$. This holds for
+$w\ne m$ once $m_\varepsilon\to m$, and $m_\varepsilon\to m$ needs the median to be
+unique with $F$ strictly increasing near $m$ (R2). An exact solution
+$m_\varepsilon$ exists because $F$ is continuous near $m$ and the jump of
+$F_\varepsilon$ sits at $w$, away from $m$.
+\item \textbf{Main gap in (3): the limit step.} ``The change of the
+probability is $f(m)(m_\varepsilon-m)$'' is only a first-order approximation.
+To pass to the limit, use the mean value theorem,
+$F(m_\varepsilon)-F(m)=f(\xi_\varepsilon)(m_\varepsilon-m)$ with $\xi_\varepsilon$ between
+$m$ and $m_\varepsilon$. Continuity and positivity of $f$ near $m$ then give
+$f(\xi_\varepsilon)\to f(m)>0$, and dividing by $\varepsilon f(\xi_\varepsilon)$ gives
+(3). This is where R2 is used, and the proof should say so.
+\item \textbf{Gap in (4): differentiability, and the boundary sentence.}
+Differentiating at $\varepsilon=0$ assumes that $m_\varepsilon$ and $d_\varepsilon$ are
+differentiable in $\varepsilon$. Either apply the implicit function theorem to
+the two defining equations, whose Jacobian determinant is
+$f(m)(f_++f_-)\ne0$, or repeat the mean-value argument of N5 in two
+variables, using $m_\varepsilon\to m$, $d_\varepsilon\to d$ and continuity of $f$ at
+$m\pm d$. Convergence $d_\varepsilon\to d$ needs the MAD to be unique, which
+$f_++f_->0$ provides. The sentence on the three boundaries should read: if
+$w\notin\{m,\,m-d,\,m+d\}$, then for small $\varepsilon$ the indicators
+$\ind\{w\le m_\varepsilon\}$ and $\ind\{|w-m_\varepsilon|\le d_\varepsilon\}$ keep their
+values at $\varepsilon=0$, and near $m\pm d$ the contaminated $F_\varepsilon$ equals
+$(1-\varepsilon)F$, with slope $(1-\varepsilon)f$. This is exactly why the paper
+states (3)--(5) almost surely.
+\item \textbf{Worth adding: the checkpoints.} $E\,\IF_m(W)=0$ because
+$P(W\le m)=\tfrac12$, and $E\,\IF_d(W)=0$ because $P(|W-m|\le d)=\tfrac12$ and
+$E\,\IF_m(W)=0$. When $f_+=f_-$ the correction term vanishes: shifting the
+window by $\delta$ gains about $f_+\delta$ of mass at one end and loses about
+$f_-\delta$ at the other. Your ``center movement'' label already points to this.
+\end{enumerate}
+
+\subsubsection*{Conditions used}
+
+The argument uses uniqueness of $m$ and $d$, $f(m)>0$, $f_++f_->0$, and
+continuity of $f$ near $m$, $m-d$ and $m+d$. All of these are in R2 of S1.0,
+and nothing outside R2 is needed.
+
+\subsubsection*{Step 5: the estimating-equation route}
+
+Correct. $J_{A1}$ equals the first two rows and columns of $J_{0W}$ in S1.2,
+and your sign convention ($\xi$ uses $\ind\{\cdot\}-\tfrac12$, so the influence is
+$-J^{-1}\xi$) matches S1.2. Invertibility of $J_{A1}$, which R2 guarantees
+through $f_0Q>0$, is also what the implicit function theorem needs, so this
+route closes the differentiability gap N6 noted for page~2.
+
+\begin{enumerate}[label={[N\arabic*]},leftmargin=3.4em,start=8]
+\item \textbf{Write the full derivative and name $g$.} Say that
+$g(u,r)=E_F\,\xi(W;u,r)$, the population version of $\xi$. The derivative of
+$(1-\varepsilon)g(\theta_\varepsilon)$ at $\varepsilon=0$ is $-g(\theta_0)+J_{A1}\theta_0'$; the second
+term should appear explicitly before the final display. Also note why
+$\xi(w;\theta_\varepsilon)=\xi(w;\theta_0)$ for small $\varepsilon$: $w$ avoids the boundaries,
+so the map $(\varepsilon,\theta)\mapsto(1-\varepsilon)g(\theta)+\varepsilon\xi(w;\theta)$ is
+continuously differentiable near $(0,\theta_0)$, as the implicit function
+theorem requires.
+\end{enumerate}
+
+\subsubsection*{Step 6: boundary cases}
+
+All three cases are correct. A finite-difference check with
+$\varepsilon=10^{-7}$ under the standard lognormal law and under the
+spike mixture $0.5\,N(0,0.1^2)+0.5\,N(0,3^2)$ reproduces every value you derived.
+
+\begin{enumerate}[label={[N\arabic*]},leftmargin=3.4em,start=9]
+\item \textbf{$w=m$: state the conclusion.} $m_\varepsilon=m$ exactly, so the true
+value is $\IF_m(m)=0$, the average of the two one-sided values $\pm1/(2f_0)$,
+while (3) gives $-1/(2f_0)$. Formula (3) therefore fails at $w=m$, which is
+exactly why the paper says ``almost surely''. One sentence saying this would
+complete the case.
+\item \textbf{MAD at $w=m$.} $\IF_d(m)=-1/(2Q)$ is correct ($-0.5690$ under the
+lognormal law). It equals (4) only if $\IF_m(m)$ is replaced by its true value
+$0$; with the value $-1/(2f_0)$ from (3), formula (4) would give
+$\{-\tfrac12+D/(2f_0)\}/Q$, which differs unless $D=0$. Worth adding.
+\item \textbf{$w=m\pm d$: correct, but define $b_{\mathrm{in}}$ and
+$b_{\mathrm{out}}$ and justify the median of three.} With $m_0'=\pm1/(2f_0)$,
+\[
+b_{\mathrm{in}}=\frac{-\tfrac12-D\,m_0'}{Q},\qquad b_{\mathrm{out}}=\frac{\tfrac12-D\,m_0'}{Q},
+\]
+which are (4) with $I_d=1$ and $I_d=0$. The median-of-three formula follows
+from the generalized inverse: $G(r)=P_\varepsilon(|W-m_\varepsilon|\le r)$ jumps by $\varepsilon$
+at $r_\varepsilon$, and $d_{\mathrm{in},\varepsilon}<d_{\mathrm{out},\varepsilon}$, so $d_\varepsilon$ is
+$d_{\mathrm{in},\varepsilon}$, $r_\varepsilon$ or $d_{\mathrm{out},\varepsilon}$ according to where $r_\varepsilon$
+falls. Since $-1/(2f_0)<b_{\mathrm{out}}$ always, the result is
+$b_{\mathrm{in}}$, the value (4) gives with its ``$\le$'', when
+$2f_-\ge f_0$ (upper point) or $2f_+\ge f_0$ (lower point), and $-1/(2f_0)$
+otherwise. The lognormal law satisfies both conditions (boundary values
+$0.0468$ and $-1.1847$). The spike mixture violates them, and there the
+boundary value is $-1/(2f_0)=-0.2426$, which neither form of (4) gives. This
+is a nice finding: at $m\pm d$ the influence is only one-sided and can differ
+from (4), again consistent with ``almost surely''. The link to $f(m)=0$
+comes later, in A7.
+\end{enumerate}
+
+\subsubsection*{Code check}
+
+Your line-by-line correspondence is correct: the density call (lines
+806--813) passes $(\hat m,\hat m+\hat d,\hat m-\hat d)$, and lines 814--820 implement (3),
+(4) and $k\,\IF_d$ exactly.
+
+\begin{enumerate}[label={[N\arabic*]},leftmargin=3.4em,start=12]
+\item \textbf{Three further points, none requiring a change.} (i)
+\texttt{np.median} uses the midpoint convention for even $n$, as the paper
+states. (ii) The indicators use ``$\le$'', as in (3)--(4). In a sample,
+however, a few observations sit exactly on the boundaries: for odd $n$ the
+median is an observation, and the MAD equals some $|W_i-\hat m|$. Those
+observations receive the boundary values of (3)--(4) rather than the
+one-sided values from step~6. This affects $O(1)$ observations and so
+$O(1/n)$ of the variance estimate, which is asymptotically negligible; it
+belongs to B5. (iii) The code evaluates the formulas at $\hat m$, $\hat d$ and
+kernel density estimates, which is the plug-in step covered by B5; the
+constant $k=1.4826$ is hard-coded, consistent with the paper's fixed $k$.
+\end{enumerate}
+
+\subsubsection*{Status of A1}
+
+A1 is complete. The link between step~6 and A7 ($f(m)=0$) is closed in
+Section~\ref{sec:A7} (N67).
+
+\section{A2: influence function of the Huber location}\label{sec:A2}
+
+Target: formula (5), the derivatives $\partial_tq=-A/s$ and $\partial_sq=-B/s$,
+and the identity $B=c\{P(\zeta\le-c)-P(\zeta\ge c)\}$ at the Huber root
+(Section 3.1, S1.2, R3). Handwritten pages: A2 pp.~1--3.
+
+\subsection{Transcription}
+
+\subsubsection*{Page 1}
+
+First, let's start from the Huber function, and only consider one marginal $W$ first.
+Since we already have the original influence function for MAD of $d$, and we want to
+use it to construct the scale $s=kd$, where $k=1.4826$, and we have the Huber location
+$T$ satisfying:
+\[
+q(T,s)=0,\qquad q(t,s)=E\Bigl(\psi_c\Bigl(\frac{W-t}{s}\Bigr)\Bigr),\qquad
+\psi_c(z)=\max\{-c,\min(z,c)\},
+\]
+let's denote $t,s$ as two independent variables\rn{N13}, and denote
+\[
+\zeta=\frac{W-T}{s},\qquad A=P(|\zeta|<c),\qquad B=E[\zeta\ind\{|\zeta|<c\}].
+\]
+In the setting, $A$ is the probability that locates in the Huber region, and $B$ is
+the contribution of these residual to the overall average scores.
+If we move $T$ to the right, the standardized residual will decrease, and the
+derivative of $q$ to location will be negative.
+When $|\zeta|<c$, the slope of $\psi_c$ should be $1$; when $|\zeta|>c$, the score is
+truncated, so the slope is $0$, so we should adapt the chain rule to observation.
+At $(T,s)$, we have
+\[
+\partial_t\psi_c\Bigl(\frac{w-t}{s}\Bigr)=-\frac1s\ind\{|\zeta|<c\},
+\qquad
+\partial_s\psi_c\Bigl(\frac{w-T}{s}\Bigr)=-\frac{w-T}{s^2}\ind\{|\zeta|<c\}
+=-\frac{\zeta}{s}\ind\{|\zeta|<c\}.
+\]
+Two checks: \textcircled{\scriptsize 1} for the truncation point $\zeta=\pm c$ has no
+probability mass, so the derivatives should exist everywhere\rn{N14}, so when we restrict
+the range to the area that $s_{\min}>0$, we should have the difference quotient in the
+location direction is bounded by $1/s_{\min}$, and in the scale direction is bounded by
+$c/s_{\min}$. [Crossed-out text omitted.]
+\textcircled{\scriptsize 2} the second should from $|\zeta|\le c$, and the score in the
+truncation area stays constant, so we can move the derivative to the
+expectation\rn{N15} to get
+\[
+q_t(T,s)=-\frac As\quad\text{and}\quad q_s(T,s)=-\frac Bs,\qquad
+\text{where } A=P(|\zeta|<c),\ B=E[\zeta\ind\{|\zeta|<c\}].
+\]
+
+\textbf{Then for the formula (5):} let $F_\varepsilon=(1-\varepsilon)F+\varepsilon\delta_w$, let the
+scale and location after contamination is $s_\varepsilon$, $T_\varepsilon$; we have
+\[
+s_\varepsilon-s=k(d_\varepsilon-d)=\varepsilon k\,\IF_d(w)+o(\varepsilon),
+\]
+and we have an equation that:
+\[
+(1-\varepsilon)\,q(T_\varepsilon,s_\varepsilon)+\varepsilon\,\psi_c\Bigl(\frac{w-T_\varepsilon}{s_\varepsilon}\Bigr)=0 .
+\]
+We should first prove that $T_\varepsilon-T=O(\varepsilon)$ space; since $s_\varepsilon-s=O(\varepsilon)$ space,
+the overall score after contamination relative to $q(t,s)$ is changing value is
+$O(\varepsilon)$ space.
+
+\subsubsection*{Page 2}
+
+Since we know that the original score goes through $0$ near $T$ with a slope of
+$-A/s$, which is negative, we should conclude that the root after contamination is
+near $T$, and it should satisfy $|q(T_\varepsilon,s)|=O(\varepsilon)$ space, and
+$T_\varepsilon-T=O(\varepsilon)$ space\rn{N16}.
+
+Then we should do the first-order expansion at $(T,s)$; since we know that
+$q(T,s)=0$, we have
+\[
+-\frac As(T_\varepsilon-T)-\frac Bs(s_\varepsilon-s)+\varepsilon\,\psi_c\Bigl(\frac{w-T}{s}\Bigr)+o(\varepsilon)=0\rn{N17},
+\]
+we divided both side by $\varepsilon$ and substitute $\IF_s(w)=k\,\IF_d(w)$, we get
+\[
+\IF_T(w)=\frac sA\,\psi_c\Bigl(\frac{w-T}{s}\Bigr)-\frac BA\,k\,\IF_d(w)
+\quad\longrightarrow\quad\text{the formula (5).}
+\]
+Check the [crossed out] using root function: we separate Huber scores with left
+tail, linear region and right tail; we have
+\[
+E(\psi_c(\zeta))=-c\,P(\zeta\le-c)+B+c\,P(\zeta\ge c)=0,
+\qquad\therefore\ B=c\,[P(\zeta\le-c)-P(\zeta\ge c)]\rn{N18}.
+\]
+Under the symmetric distribution, we know the distribution probabilities for two
+tails are equal, so $B=0$\rn{N19}; the scale term for formula (5) can be cancel out.
+
+\textbf{For S1.2}, we should consider the random sampling in this case.
+Let's denote $g_{t,s}(w)=\psi_c((w-t)/s)$, let $P$ denote the total expectation,
+$P_n$ denote the sample mean, let $\Delta_T=\widehat T-T$, $\Delta_s=\widehat s-s$; we have that
+MAD expansion is:
+\[
+\sqrt n\,\Delta_s=\frac{k}{\sqrt n}\sum_{i=1}^n\IF_d(W_i)+o_p(1)\rn{N22},
+\qquad\therefore\ \Delta_s=O_p(n^{-1/2}),
+\]
+and we know that the residual of sample score is $P_ng_{\widehat T,\widehat s}=o_p(n^{-1/2})$,
+so we can expand for the overall terms:
+\[
+\begin{aligned}
+0&=Pg_{\widehat T,\widehat s}+(P_n-P)g_{T,s}+o_p(n^{-1/2})\rn{N20}\\
+&=-\frac As\Delta_T-\frac Bs\Delta_s+(P_n-P)g_{T,s}+o_p(|\Delta_T|+|\Delta_s|)+o_p(n^{-1/2}),
+\end{aligned}
+\]
+since we know $\Delta_s=O_p(n^{-1/2})$, we have $\Delta_T=O_p(n^{-1/2})$\rn{N21}.
+And since we have $Pg_{T,s}=0$, $\therefore$ we can use $\Delta_T$ to substitute MAD to get:
+\[
+\sqrt n(\widehat T-T)=\frac1{\sqrt n}\sum_{i=1}^n
+\underbrace{\Bigl[\frac sA\,\psi_c\Bigl(\frac{W_i-T}{s}\Bigr)-\frac BA\,k\,\IF_d(W_i)\Bigr]}_{\text{formula (5)}}
++o_p(1).
+\]
+
+\subsubsection*{Page 3}
+
+For individual marginal $W$, we rank them as $\theta_W=(m_W,d_W,T_W)^\top$\rn{N23}, and we
+should have
+\[
+J_{\theta W}=\begin{pmatrix}f_0&0&0\\ f_+-f_-&f_++f_-&0\\ 0&-\dfrac Bd&-\dfrac A{kd}\end{pmatrix},
+\qquad
+\xi_W(w)=\begin{pmatrix}\ind\{w\le m\}-\tfrac12\\[2pt] \ind\{|w-m|\le d\}-\tfrac12\\[2pt] \psi_c\bigl(\frac{w-T}{s}\bigr)\end{pmatrix},
+\]
+and we can know that the scores of expectation of all three are $0$, so we can
+represent the first order of the margins of:
+\[
+\sqrt n(\widehat\theta_W-\theta_W)=-J_{\theta W}^{-1}\frac1{\sqrt n}\sum_{i=1}^n\xi_W(W_i)+o_p(1)\rn{N24},
+\]
+for the same pair $Z_i=(X_i,Y_i)$, we can combine $\xi_X(X_i)$ and $\xi_Y(Y_i)$ as
+$\xi_{X,Y}(Z_i)$, and we only do the partial derivative of the parameters for each
+marginal function, and we get
+$J_{\theta,XY}=\operatorname{diag}(J_{\theta X},J_{\theta Y})$;
+$\therefore$ the covariance matrix $\Omega_{XY}=E(\xi_{XY}\xi_{XY}^\top)$;
+$\therefore$ we can have the joint representation of $X$, $Y$ and $XY$:
+\[
+\sqrt n(\widehat\theta_{XY}-\theta_{XY})=-J_{\theta,XY}^{-1}\frac1{\sqrt n}\sum_{i=1}^n\xi_{XY}(Z_i)+o_p(1).
+\]
+
+\subsubsection*{Code check: \texttt{src/cdelta.py}, lines 760--833 (translated)}
+
+The code check passes. Lines 829--832 of \texttt{\_huber\_location\_influence}
+implement formula (5) term by term. The sign of the scale-correction term, the
+position of $k=1.4826$, and the computation of $A$ and $B$\rn{N25} are all
+consistent with S1.2.
+
+Line-by-line correspondence with formula (5):
+
+\begin{center}
+\small
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{7.6cm}@{}}
+\toprule
+Lines & Code & Mathematical quantity\\
+\midrule
+778--780 & \texttt{median}, \texttt{mad}, \texttt{scale} & First $\hat m$, then the raw MAD $\hat d$ about $\hat m$, and finally $\hat s=k\hat d$.\\
+784--804 & \texttt{location} & With the $\hat s$ just computed held fixed, solve the empirical Huber equation for its root $\hat T$.\\
+814--820 & \texttt{median\_if}, \texttt{mad\_if}, \texttt{scale\_if} & The first two formulas from A1, then $\widehat{\IF}_s=k\,\widehat{\IF}_d$.\\
+822--824 & \texttt{residual}, \texttt{active}, \texttt{sensitivity} & $\hat\zeta_i=(W_i-\hat T)/\hat s$; the strict inequality \texttt{abs(residual) < huber\_c} gives $\hat A=n^{-1}\sum_i\ind\{|\hat\zeta_i|<c\}$.\\
+825 & \texttt{scale\_coupling = mean(residual * active)} & $\hat B=n^{-1}\sum_i\hat\zeta_i\ind\{|\hat\zeta_i|<c\}$.\\
+828--832 & \texttt{psi}, \texttt{location\_if} & \texttt{clip} gives $\psi_c(\hat\zeta_i)$, then $(\hat s/\hat A)\psi_c(\hat\zeta_i)-(\hat B/\hat A)\widehat{\IF}_s(W_i)$.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Root-finding branches and the residual condition of S1.2.} Both branches
+solve the same Huber score equation.
+\begin{itemize}[leftmargin=2em]
+\item \texttt{legacy}: IRLS, stopping on the change in location or after 100 iterations.
+\item \texttt{score\_checked}: bisection; before returning, it verifies the exact
+residual on the floating-point inputs actually stored, requiring
+\[
+\Bigl|P_n\psi_c\Bigl(\frac{W-\hat T}{\hat s}\Bigr)\Bigr|\le\frac{10^{-8}}{n}=o(n^{-1/2}).
+\]
+\end{itemize}
+This is exactly the R5 score-residual condition used in S1.2. The default in the
+low-level function signature is \texttt{legacy}; the paper's public entry point
+\texttt{rho\_profile.infer()} passes \texttt{score\_checked} explicitly\rn{N26}. I
+reproduced an $n=640$ case from the repository: the absolute score residual of the
+$X$ margin is $1.01\times10^{-6}$ with \texttt{legacy} and $1.17\times10^{-11}$ with
+\texttt{score\_checked}, below this sample's threshold $1.56\times10^{-11}$.
+
+\textbf{Results.} I compared the pointwise \texttt{location\_if} returned by the
+function with the third component obtained by solving the $3\times3$ matrix system
+of S1.2 independently.
+\begin{itemize}[leftmargin=2em]
+\item Skewed sample: $\hat B=-0.298889$. For $w=3$, the direct term is $1.025536$ and
+the scale term $+0.424909$, total $1.450445$. The maximum difference from the matrix
+solution over all observations is $2.22\times10^{-16}$.
+\item Symmetric sample: $\hat B=0$, the scale term is zero, and the code agrees
+exactly with the matrix solution.
+\item Test coverage: all 41 related tests pass, covering contamination finite
+differences, the matrix solution, residual acceptance and handling of root-finding
+failure.
+\end{itemize}
+
+\subsection{Review}
+
+\subsubsection*{Is formula (5) correct?}
+
+Yes. Formula (5), the two partial derivatives and the identity for $B$ all agree
+with your derivation and with S1.2. Population-level checks under the standard
+lognormal law ($m=1$, $d=0.5988$, $s=0.8878$, $T=1.1989$, clipping points
+$T-cs=0.0049$ and $T+cs=2.3929$) give:
+
+\begin{itemize}[leftmargin=2em]
+\item $A=0.808537$ and $B=-0.257517$. The identity gives
+$c\{P(\zeta\le-c)-P(\zeta\ge c)\}=1.345\,(5.0\times10^{-8}-0.191463)=-0.257517$,
+equal to $B$.
+\item Central differences of $q$ at $(T,s)$ give $q_t=-0.910761=-A/s$ and
+$q_s=0.290075=-B/s$.
+\item Central contamination differences $(T_{\varepsilon}-T_{-\varepsilon})/(2\varepsilon)$ with
+$\varepsilon=10^{-5}$, where $m_\varepsilon$, $d_\varepsilon$ and $T_\varepsilon$ are all refitted, agree
+with (5) to five decimals at every test point:
+\end{itemize}
+
+\begin{center}
+\small
+\begin{tabular}{@{}cllrrrr@{}}
+\toprule
+$w$ & $\psi_c$ part & $|w-m|$ vs $d$ & Finite difference & Formula (5) &
+Direct $\tfrac sA\psi_c$ & Scale $-\tfrac BAk\,\IF_d$\\
+\midrule
+0.2 & linear  & $>d$   & $-1.25754$ & $-1.25754$ & $-1.23543$ & $-0.02210$\\
+0.8 & linear  & $\le d$ & $-1.05279$ & $-1.05279$ & $-0.49335$ & $-0.55944$\\
+1.5 & linear  & $\le d$ & $0.39451$  & $0.39451$  & $0.37241$  & $0.02210$\\
+2.0 & linear  & $>d$   & $1.55024$  & $1.55024$  & $0.99081$  & $0.55944$\\
+4.0 & clipped & $>d$   & $2.03622$  & $2.03622$  & $1.47679$  & $0.55944$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The third component of $-J_{\theta W}^{-1}\xi_W(w)$ gives the same values, and its
+first two components reproduce (3) and (4). The scale term is not small: at
+$w=0.8$ it exceeds the direct term. The check also tells the coordinates apart.
+Without the factor $k$ the value at $w=0.8$ would be $-0.8707$, and without the
+scale term $-0.4934$, while the finite difference is $-1.0528$. Under $N(0,1)$,
+$B=0$ to machine precision and the finite differences equal the direct term
+alone ($0.36524$, $1.21747$ and $1.63750$ at $w=0.3$, $1$ and $3$).
+
+\subsubsection*{Pages 1--2: derivatives and the contamination argument}
+
+The argument is correct and follows the same route as S1.2: differentiate $q$ in
+$t$ and $s$, then expand the contaminated root equation. As for A1, the notes
+mainly ask for the limit steps to be written out.
+
+\begin{enumerate}[label={[N\arabic*]},leftmargin=3.4em,start=13]
+\item \textbf{Wording.} ``$t,s$ as two independent variables'' should say that
+$q$ is treated as a function of two free arguments $(t,s)$, with $s=kd$ substituted
+afterwards. ``Independent'' can be read as statistical independence.
+
+\item \textbf{Check \textcircled{\scriptsize 1}: ``almost every $w$'', and the two bounds.}
+The map $t\mapsto\psi_c((w-t)/s)$ is not differentiable at $w=t\pm cs$. These
+points have probability zero because R3 excludes mass at the clipping boundaries,
+so ``everywhere'' should be ``for almost every $w$''. Both of your bounds are
+right, and each proof is one line worth writing down. Location: $\psi_c$ is
+1-Lipschitz, so $|\psi_c((w-t')/s)-\psi_c((w-t)/s)|\le|t'-t|/s$. Scale: put
+$a=w-t$ and $s,s'\ge s_{\min}$. If $|a|\ge c\max(s,s')$, both values are clipped
+at the same $\pm c$ and the difference is $0$. Otherwise $|a|<c\max(s,s')$ and
+\[
+|\psi_c(a/s')-\psi_c(a/s)|\le\frac{|a|\,|s'-s|}{ss'}\le\frac{c\,|s'-s|}{\min(s,s')}\le\frac{c}{s_{\min}}|s'-s| .
+\]
+Both bounds hold uniformly in $w$, which is used again in N16 and N20.
+
+\item \textbf{Interchange, and joint differentiability by a direct bound.}
+The bounded difference quotients and dominated convergence give
+$q_t=-A/s$ and $q_s=-B/s$ at $(T,s)$. The first-order expansion on page~2,
+however, needs more than two partial derivatives at one point: it needs $q$ to
+be differentiable at $(T,s)$ in both arguments jointly. A direct argument gives
+this from R3 alone. Put $\zeta=(w-T)/s$, $\zeta'=(w-t)/s'$ and
+$\Delta=(t-T,s'-s)$. Because $\psi_c$ is piecewise linear with slope
+$\ind\{|u|<c\}$, the linearization error is zero unless the segment from $\zeta$
+to $\zeta'$ contains a knot $\pm c$, and
+\[
+\bigl|\psi_c(\zeta')-\psi_c(\zeta)-\ind\{|\zeta|<c\}(\zeta'-\zeta)\bigr|
+\le|\zeta'-\zeta|\,\ind\bigl\{\,\bigl||\zeta|-c\bigr|\le|\zeta'-\zeta|\,\bigr\}.
+\]
+Since $\zeta'-\zeta=\{(T-t)-\zeta(s'-s)\}/s'$, the indicator vanishes for large
+$|\zeta|$ once $\|\Delta\|$ is small, and on the remaining event
+$|\zeta'-\zeta|\le C\|\Delta\|$. The expected error is therefore at most
+$C\|\Delta\|\,P\{||\zeta|-c|\le C\|\Delta\|\}=o(\|\Delta\|)$, because
+$P(|\zeta|=c)=0$ by R3. The linear term has expectation
+$-(A/s)(t-T)-(B/s)(s'-s)+O(\|\Delta\|^2)$, so $q$ is differentiable at $(T,s)$
+with gradient $(-A/s,-B/s)$. This route needs no mass condition away from
+$T\pm cs$. The earlier suggestion, continuous partial derivatives near $(T,s)$,
+would need no atoms at $t\pm cs$ for every $t$ near $T$, which R3 does not give.
+It matches the paper's sentence in S1.2 that the boundary no-mass conditions
+justify the displayed derivatives.
+``The second should from $|\zeta|\le c$'' would read better as ``the derivative
+is nonzero only where $|\zeta|<c$''.
+
+\item \textbf{$T_\varepsilon-T=O(\varepsilon)$: the idea is right, written out it takes four steps.}
+(i) The contaminated equation gives
+$|q(T_\varepsilon,s_\varepsilon)|=\varepsilon|\psi_c(\cdot)|/(1-\varepsilon)\le c\varepsilon/(1-\varepsilon)$.
+(ii) The scale bound of N14 gives
+$|q(T_\varepsilon,s)-q(T_\varepsilon,s_\varepsilon)|\le(c/s_{\min})|s_\varepsilon-s|=O(\varepsilon)$, so
+$|q(T_\varepsilon,s)|=O(\varepsilon)$, which is your statement.
+(iii) Consistency: the map $t\mapsto q(t,s)$ is nonincreasing because $\psi_c$ is
+nondecreasing, and by the differentiability of N15,
+$q(T\pm\delta,s)=\mp(A/s)\delta+o(\delta)$, so $q(T-\delta,s)>0>q(T+\delta,s)$ for
+small $\delta>0$. If $T_\varepsilon\le T-\delta$, monotonicity gives
+$q(T_\varepsilon,s)\ge q(T-\delta,s)>0$, which contradicts $q(T_\varepsilon,s)\to0$
+from (ii), and symmetrically on the right. Hence $T_\varepsilon\to T$.
+(iv) Local bound: the same expansion gives $\delta_0>0$ with
+$|q(t,s)|\ge(A/2s)|t-T|$ for $|t-T|\le\delta_0$. Hence
+$|T_\varepsilon-T|\le(2s/A)|q(T_\varepsilon,s)|=O(\varepsilon)$ for small $\varepsilon$.
+No mean value theorem and no derivative away from $T$ are needed.
+
+\item \textbf{Two terms absorbed into $o(\varepsilon)$, and the exceptional points.}
+Going from the contaminated equation to the expansion drops
+$-\varepsilon q(T_\varepsilon,s_\varepsilon)=O(\varepsilon^2)$, by (i) of N16, and replaces
+$\psi_c((w-T_\varepsilon)/s_\varepsilon)$ by $\psi_c((w-T)/s)$ at a cost of $O(\varepsilon^2)$, by
+the bounds of N14 and N16. Both deserve a line. The input
+$s_\varepsilon-s=\varepsilon k\,\IF_d(w)+o(\varepsilon)$ is A1 and holds for
+$w\notin\{m,m-d,m+d\}$. At those three points A1 step~6 gives one-sided values,
+and (5) holds as a right derivative with $\IF_d(w)$ replaced by that value.
+Because $\psi_c$ is continuous, the Huber step adds no exceptional points of its
+own, including $w=T\pm cs$. The ``almost surely'' in (5) comes only from $\IF_d$.
+
+\item \textbf{The identity for $B$ is correct.} The partition $(-\infty,-c]$,
+$(-c,c)$, $[c,\infty)$ matches $\psi_c=\pm c$ at the endpoints, and the identity
+uses $E\psi_c(\zeta)=0$, so it holds at the Huber root only, as the paper says. It
+shows that $B$ measures unequal clipping. Under the lognormal law the lower
+clipping point lies just above $0$, so almost all clipping is in the right tail
+and $B\approx-c\,P(\zeta\ge c)$.
+
+\item \textbf{Symmetric case: symmetry about $T$.} Equal tail probabilities for
+$\zeta$ need $F$ to be symmetric about $T$ itself. Add the step: if $F$ is
+symmetric about $\theta$, then $q(\theta,s)=0$ for every $s>0$ because $\psi_c$ is
+odd, and the unique root (R3) gives $T=\theta$. Then $\zeta$ is symmetric about
+$0$ and $B=0$ for any scale. $B=0$ can also hold without symmetry, whenever the
+two clipping probabilities agree, which is why the paper says ``for example at
+a symmetric law''.
+\end{enumerate}
+
+\subsubsection*{Page 2 (lower half): the sampling expansion}
+
+The algebra is correct and reproduces the display in S1.2. Two ingredients enter
+without justification, consistency and local stochastic equicontinuity, and
+S1.2 names both. This part is B2 in the plan, so these pages already sketch B2.
+
+\begin{enumerate}[label={[N\arabic*]},leftmargin=3.4em,start=20]
+\item \textbf{The equicontinuity term.} Exactly,
+\[
+P_ng_{\widehat T,\widehat s}=Pg_{\widehat T,\widehat s}+(P_n-P)g_{T,s}
++(P_n-P)\bigl(g_{\widehat T,\widehat s}-g_{T,s}\bigr).
+\]
+Your first display folds the last term into $o_p(n^{-1/2})$. This is the step
+that needs empirical-process theory, and your check \textcircled{\scriptsize 1}
+already supplies it. By N14, $g_{t,s}(w)$ is Lipschitz in $(t,s)$ uniformly in
+$w$, with constant $\max(1,c)/s_{\min}$, on a compact neighborhood of $(T,s)$.
+Such a class is Donsker (van der Vaart, \emph{Asymptotic Statistics},
+Example~19.7), and $E(g_{t,s}-g_{T,s})^2\to0$ as $(t,s)\to(T,s)$. Together with
+consistency, Lemma~19.24 gives
+$(P_n-P)(g_{\widehat T,\widehat s}-g_{T,s})=o_p(n^{-1/2})$. This is the
+Huber-score part of Lemma~1 in S1.3 (B3).
+
+\item \textbf{Consistency comes first.} The remainder $o_p(|\Delta_T|)$ can be
+absorbed only once $\Delta_T\to0$ in probability. Then
+$(A/s)|\Delta_T|\{1-o_p(1)\}\le O_p(n^{-1/2})+(|B|/s)|\Delta_s|$, which gives the
+rate. S1.2 says exactly this (``consistency absorbs the remainder''). In
+Theorem~1 consistency of $\widehat T$ is assumed in R5, and Corollary~1 proves it
+for the specified procedure, so cite R5 at this step.
+
+\item \textbf{The MAD expansion is an input.} The display
+$\sqrt n\Delta_s=(k/\sqrt n)\sum_i\IF_d(W_i)+o_p(1)$ is the Bahadur representation
+of S1.1 (B1). The contamination derivative of A1 gives $\IF_d$ but does not by
+itself give a sample expansion, so write ``by S1.1'' here. The score residual
+$P_ng_{\widehat T,\widehat s}=o_p(n^{-1/2})$ is likewise R5; it is exactly $0$ for an
+exact root.
+\end{enumerate}
+
+A Monte Carlo check of the final display under the standard lognormal law
+(400 replications per $n$, seed 20261127, empirical median, MAD and Huber root)
+compares $\sqrt n(\widehat T-T)$ with the linear sum
+$n^{-1/2}\sum_i\IF_T(W_i)$ from (5):
+
+\begin{center}
+\small
+\begin{tabular}{@{}rcccc@{}}
+\toprule
+$n$ & SD of $\sqrt n(\widehat T-T)$ & SD of linear sum & Correlation & SD of difference\\
+\midrule
+500   & 1.397 & 1.400 & 0.9935 & 0.159\\
+2000  & 1.352 & 1.356 & 0.9977 & 0.091\\
+8000  & 1.383 & 1.376 & 0.9988 & 0.067\\
+32000 & 1.284 & 1.286 & 0.9994 & 0.045\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Both standard deviations match the population value
+$\{E\,\IF_T(W)^2\}^{1/2}=1.355$ within Monte Carlo error, and the difference
+shrinks roughly like $n^{-1/4}$, the order of the Bahadur remainder of the
+sample median and MAD.
+
+\subsubsection*{Page 3: the stacked score system}
+
+Correct, and identical to S1.2: the same score normalization $\xi_W$, the same
+$J_{0W}$, a block-diagonal derivative and a covariance $\Omega_{XY}$ that is not
+block diagonal.
+
+\begin{enumerate}[label={[N\arabic*]},leftmargin=3.4em,start=23]
+\item \textbf{Add the closing step.} Rows 1--2 of $J_{\theta W}$ are $J_{A1}$ from A1
+step~5. Row~3 is the chain rule with $s=kd$:
+$\partial_dq=k\,q_s=-kB/s=-B/d$ and $\partial_Tq=-A/s=-A/(kd)$. Solving the
+lower-triangular system $J_{\theta W}x=-\xi_W(w)$ row by row returns
+$x=(\IF_m,\IF_d,\IF_T)^\top$. Row~3 gives
+\[
+x_3=\frac{kd}{A}\Bigl\{\psi_c\Bigl(\frac{w-T}{s}\Bigr)-\frac Bd\,\IF_d(w)\Bigr\}
+=\frac sA\,\psi_c\Bigl(\frac{w-T}{s}\Bigr)-\frac BA\,k\,\IF_d(w),
+\]
+which is (5). This line ties page~3 to pages~1--2 and to A1 step~5, and it is
+the matrix route $\IF=-J^{-1}\xi$ of the checklist. State invertibility as well:
+$\det J_{\theta W}=-f_0(f_++f_-)A/(kd)\ne0$ by R2 and R3. Minor wording: ``rank''
+should be ``stack''.
+
+\item \textbf{Which argument gives the representation.} ``The scores have
+expectation $0$'' is necessary but not sufficient. The step is a Z-estimator
+linearization based on the empirical-process conditions verified in S1.3.
+Van der Vaart's Theorem~5.21 is not directly applicable to the whole stacked
+score: it assumes $\|\xi_{\theta_1}(w)-\xi_{\theta_2}(w)\|\le\dot\xi(w)\|\theta_1-\theta_2\|$
+with $P\dot\xi^2<\infty$, and the indicator scores of the median and the MAD jump
+as $\theta$ moves. Only the Huber component satisfies it (N14). The linearization
+in its proof still goes through once the Lipschitz condition is replaced by what
+it is used for, $\mathbb G_n\{\xi_W(\widehat\theta_W)-\xi_W(\theta_W)\}=o_p(1)$, which
+follows from the Donsker property of the indicator and Huber classes and
+$L_2(P)$ continuity (van der Vaart, Lemma~19.24). The general form is the
+Z-estimator argument of van der Vaart and Wellner (1996, Section~3.3), and S1.2
+and S1.3 of the paper take this route, citing van der Vaart and Wellner (2007,
+Theorem~2.1) for the estimated-function step. The conditions are consistency
+(R5); $P_n\xi_W(\widehat\theta_W)=o_p(n^{-1/2})$, which is $O_p(n^{-1})$ for the
+median and MAD under the midpoint convention (S1.1) and R5 for the Huber
+equation; stochastic equicontinuity of the indicator and Huber classes (S1.3);
+and differentiability of $\theta\mapsto P\xi_W(\theta)$ at $\theta_W$ with nonsingular
+$J$ (N23). The asymptotic covariance is then
+$J^{-1}\Omega J^{-\top}$. The $X$--$Y$ block of $\Omega_{XY}$,
+$E\{\xi_X(X)\xi_Y(Y)^\top\}$, is nonzero in general because $X_i$ and $Y_i$ come
+from the same pair, as S1.2 notes.
+\end{enumerate}
+
+\subsubsection*{Code check}
+
+Correct. Your line numbers match the repository. Version v1.0.1 changes only the licence
+and the README, so the code file is identical to v1.0.0. The
+matrix comparison at machine precision is a strong check, and the skewed example
+shows the same pattern as the lognormal table above: a negative $\hat B$ makes the
+scale term positive for points far out in the right tail. Rerunning three test
+files in \texttt{tests/} gives 49 passing tests:
+\begin{itemize}[leftmargin=2em,nosep]
+\item \texttt{test\_inference\_math.py}
+\item \texttt{test\_proof\_solver\_20260914.py}
+\item \texttt{test\_score\_checked\_api\_20260915.py}
+\end{itemize}
+Your count of 41 depends on which tests are selected, so there is no conflict.
+
+\begin{enumerate}[label={[N\arabic*]},leftmargin=3.4em,start=25]
+\item \textbf{The code's $\hat B$ satisfies the identity for $B$ up to the score
+residual.} The code uses the definition form of $\hat B$. Splitting
+$P_n\psi_c(\hat\zeta)$ over $\hat\zeta\le-c$, $|\hat\zeta|<c$ and $\hat\zeta\ge c$, the
+same partition as in N18, gives
+\[
+\hat B-c\{P_n(\hat\zeta\le-c)-P_n(\hat\zeta\ge c)\}=P_n\psi_c(\hat\zeta),
+\]
+which is at most $10^{-8}/n$ under \texttt{score\_checked}. The definition form and
+the identity form of $\hat B$ are therefore interchangeable in the code. The strict
+inequality in \texttt{active} matches $A=P(|\zeta|<c)$, and an observation with
+$|\hat\zeta|=c$ exactly is counted as clipped, consistent with \texttt{clip}; under
+a continuous law such ties have probability zero (R3). On the symmetric sample:
+by the display above, $\hat B$ equals the score residual whenever equal numbers
+of observations are clipped on the two sides. A sample symmetric about $\hat T$,
+for example one built by reflection, is one such case, but symmetry is a
+sufficient condition for this cancellation, not a necessary one (as for the
+population $B$ in N19). For a sample drawn from a symmetric law the two clipped
+counts differ by $O_p(n^{1/2})$, so $\hat B=O_p(n^{-1/2})$ and the code keeps a small
+scale term, as it should.
+
+\item \textbf{The two solver branches are documented in the paper.} S1.7 states
+that the software interface accepts a root only after an exact represented-input
+residual check against $10^{-8}/n$; the code does this in exact rational
+arithmetic on the stored floats. S1.7 also states that the IRLS solver, with its
+location-change stopping rule, is used for the simulation designs in S2.2. Your
+$n=640$ legacy residual $1.01\times10^{-6}$ exceeds the threshold, so legacy fits do
+not meet the explicit residual rule. For those fits, the deterministic bound in
+S1.7, $|\tilde t-t_*|\le(\hat s/\alpha)|q_n(\tilde t)|$, turns the residual into a
+location error of order $10^{-6}$, far below $n^{-1/2}\approx0.04$, and S2.2
+records the flagged fits and their recomputation. This belongs with S1.7 and S2.2
+later; it is not an A2 issue.
+\end{enumerate}
+
+\subsubsection*{Conditions used}
+
+Pages 1--2 (upper part) use R3 (unique Huber root, $A>0$, no mass at $T\pm cs$)
+and, through $\IF_d$, R2. The sampling part adds R1 (IID pairs), R5 (consistent
+roots and score residual $o_p(n^{-1/2})$) and the Huber-score class of R6, which
+S1.3 verifies. Nothing outside S1.0 is needed.
+
+\subsubsection*{Comparison with S1.2}
+
+Every display in S1.2 agrees with your derivation, including both coordinate rows,
+\[
+(0,-B/d,-A/(kd))\ \text{in } (m,d,T),\qquad (0,-B/s,-A/s)\ \text{in } (m,s,T).
+\]
+S1.2
+states the consistency and equicontinuity steps (N20, N21) that your derivation
+leaves implicit, so nothing is missing from the paper. One optional notation
+point: S1.2 writes $A=P(|\zeta|<c)$ and $B=P\{\zeta\ind(|\zeta|<c)\}$, using $P$
+both for a probability and for the expectation operator in one line, while
+Section~3.1 writes $B=E\{\zeta\ind(|\zeta|<c)\}$. This is consistent with the
+supplement's $Pf$ notation, but the two could be unified
+(Section~\ref{sec:updates}, item~1).
+
+\subsubsection*{Status of A2}
+
+A2 is complete: formula (5), the two derivatives, the identity for $B$, the
+symmetric case and the code check. Your matrix comparison also covers the
+optional numerical check of the $B$ identity, through N25. The rigor notes N20,
+N21 and N24 belong to B2 and B3 and can be finished there. The notation point in
+the comparison with S1.2 is recorded in Section~\ref{sec:updates}.
+
+\section{A3: derivatives of the moment vector and formula (6)}\label{sec:A3}
+
+Target: the derivatives $\dot M_X$ and $\dot M_Y$ (Section 3.1), the population
+Taylor remainder of S1.4, and formula (6) (R3, R4). Handwritten pages: A3
+pp.~1--3. Page~2 also covers B4.
+
+\subsection{Transcription}
+
+\subsubsection*{Page 1}
+
+\textbf{For formula (6):} let $a=|X-T_X|$, $b=|Y-T_Y|$; the moment vector is
+\[
+M=(\nu,\mu_a,\mu_b,q_a,q_b)^\top=\bigl(E(ab),E(a),E(b),E(a^2),E(b^2)\bigr)^\top .
+\]
+For the individual observation $x$, if $x>T_X$, the reference point will move
+rightward to shorten the distant; if $x<T_X$, the distant gets longer. So at
+$x\ne T_X$, we have
+\[
+\frac{d}{dh}|x-T_X-h|\Big|_{h=0}=-\operatorname{sign}(x-T_X),
+\]
+$\therefore$ the derivative for $E(a)$ is $-E(\operatorname{sign}(X-T_X))$\rn{N27}.
+Denote that
+\[
+\begin{aligned}
+g_X&=E(\operatorname{sign}(X-T_X)),&\quad g_Y&=E(\operatorname{sign}(Y-T_Y)),\\
+e_X&=E(b\operatorname{sign}(X-T_X)),&\quad e_Y&=E(a\operatorname{sign}(Y-T_Y)),
+\end{aligned}
+\]
+we can have the table listed:
+
+\begin{center}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Moment & The derivative to $T_X$ & The derivative to $T_Y$\\
+\midrule
+$\nu=E(ab)$ & $-e_X$ & $-e_Y$\\
+$\mu_a=E(a)$ & $-g_X$ & $0$\\
+$\mu_b=E(b)$ & $0$ & $-g_Y$\\
+$q_a=E(a^2)$ & $-2E(X-T_X)$ & $0$\\
+$q_b=E(b^2)$ & $0$ & $-2E(Y-T_Y)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+These should how we get $\dot M_X$ (second column) and $\dot M_Y$ (third column).
+
+\subsubsection*{Page 2}
+
+\textbf{For the Taylor lesine [remainder] term in S1.4:} for any real number $u,h$,
+let $\operatorname{sign}(0)=0$; we have
+\[
+\bigl||u-h|-|u|+h\operatorname{sign}(u)\bigr|\le2|h|\ind\{|u|\le|h|\},
+\]
+if $|u|\ge|h|$, $(u-h)$ and $u$ have same symbols after the movement, so the left
+hand side should be $0$; if $|u|\le|h|$, we have the inequality that
+$\bigl||u-h|-|u|\bigr|\le|h|$, so the left hand side should be at most
+$2|h|$\rn{N28}.
+Let $u=x-T_X$; we have $P(X=T_X)=0$, $\therefore P(|X-T_X|\le|h|)\to0$, and we take
+the expectation:
+\[
+E|X-T_X-h|-E|X-T_X|=-h\,g_X+o(|h|)\rn{N29}.
+\]
+For the moment $\nu$, when $T_Y$ is fixed, we first multiply the same bound with
+$b$ and take the expectation,
+\[
+\bigl|E\bigl(b(|X-T_X-h|-a)\bigr)+h\,e_X\bigr|\le2|h|\,E\bigl(b\ind\{|X-T_X|\le|h|\}\bigr);
+\]
+since $E(b)<\infty$, and outside the bound it should be $0$ everywhere, so the right
+hand side should be $o(|h|)$\rn{N30}.
+
+Let $T_X,T_Y$ move $h_X,h_Y$, let the change of distance to be $\Delta a,\Delta b$;
+we have
+\[
+(a+\Delta a)(b+\Delta b)-ab=b\,\Delta a+a\,\Delta b+\Delta a\,\Delta b,
+\]
+for the first two terms we have $-e_Xh_X-e_Yh_Y$, and the last term should satisfy
+$|\Delta a|\le|h_X|$, $|\Delta b|\le|h_Y|$, $|E(\Delta a\Delta b)|\le|h_Xh_Y|$;
+$\therefore$ what we can should in S1.4 is:
+\[
+M(T_X+h_X,T_Y+h_Y)-M(T_X,T_Y)=\dot M_Xh_X+\dot M_Yh_Y+o(|h_X|+|h_Y|)\rn{N31}.
+\]
+
+\textbf{Proof for formula (6):} let the overall distribution vary now, denote
+$\tau=(T_X,T_Y)$, and let $\phi_\tau(Z)=(ab,a,b,a^2,b^2)^\top$, $M=P\phi_\tau$. We
+want to add a mass $\varepsilon\delta_z$ to the joint distribution where $z=(x,y)$, and
+then we get our moment vector as:
+\[
+M_\varepsilon=(1-\varepsilon)P\phi_{\tau_\varepsilon}+\varepsilon\,\phi_\tau(z)\rn{N32},
+\]
+subtract $M$ for both side, and rearrange the right hand side, we get:
+\[
+M_\varepsilon-M=\underbrace{P(\phi_{\tau_\varepsilon}-\phi_\tau)}_{\text{influence to the overall by inference}}
++\underbrace{\varepsilon\bigl(\phi_{\tau_\varepsilon}(z)-P\phi_{\tau_\varepsilon}\bigr)}_{\text{change of overall mean}} .
+\]
+
+\subsubsection*{Page 3}
+
+Now divided by $\varepsilon$ for both side and get the limit; we have the change of the
+reference point, and we know that the moving rate for both side is
+$\IF_{T_X}(x)$, $\IF_{T_Y}(y)$; $\therefore$ we multiply by the moment derivative and
+get $\dot M_X\IF_{T_X}(x)+\dot M_Y\IF_{T_Y}(y)$, and since in the parentheses has
+term $\varepsilon$, when we limit it, the output is $\phi_\tau(z)-M$\rn{N33}, and we add
+them up to get
+\[
+\IF_M(z)=\begin{pmatrix}ab-\nu\\a-\mu_a\\b-\mu_b\\a^2-q_a\\b^2-q_b\end{pmatrix}
++\dot M_X\IF_{T_X}(x)+\dot M_Y\IF_{T_Y}(y)\quad\longrightarrow\quad\text{Formula (6)}.
+\]
+
+\subsection{Review}
+
+\subsubsection*{Are $\dot M_X$, $\dot M_Y$ and formula (6) correct?}
+
+Yes. Your table is exactly the $\dot M_X$ and $\dot M_Y$ display in Section 3.1, and
+your final formula is (6). Numerical checks under a bivariate lognormal law,
+$X=e^U$ and $Y=e^V$ with $\operatorname{corr}(U,V)=0.5$ (both margins standard
+lognormal, so $T_X=T_Y=1.1989$ as in A2), with $\nu$, $e_X$ and $e_Y$ computed by
+one-dimensional quadrature over $U$ and closed forms in $V$ given $U$:
+
+\begin{itemize}[leftmargin=2em]
+\item $g_X=1-2F_X(T_X)=-0.143946$, $e_X=e_Y=0.215872$, $E(X-T_X)=0.449827$. Central
+differences of $M$ in $T_X$ give
+$(-0.215872,\ 0.143946,\ 0,\ -0.899654,\ 0)$, equal to
+$\dot M_X=(-e_X,-g_X,0,-2E(X-T_X),0)$ to six decimals, and the same for $T_Y$.
+\item Joint shifts $(h_X,h_Y)=(h,-0.7h)$: the largest remainder divided by
+$|h_X|+|h_Y|$ is $5.9\times10^{-2}$, $5.9\times10^{-3}$ and $5.9\times10^{-4}$ for
+$h=10^{-1},10^{-2},10^{-3}$, so the remainder is $o(|h_X|+|h_Y|)$ as page~2 claims.
+The largest remainder comes from the squared rows and is exactly $h^2$ there (N31).
+\item Contaminating the joint law at $z=(x,y)$, refitting both references with A2's
+contaminated Huber equations and differencing $M_\varepsilon$ centrally
+($\varepsilon=10^{-5}$) reproduces (6) in all five components, with largest
+discrepancy below $10^{-9}$:
+\end{itemize}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+$z=(x,y)$ & $\nu$ & $\mu_a$ & $\mu_b$ & $q_a$ & $q_b$\\
+\midrule
+$(0.8,\,3.0)$ & $-1.81201$ & $-0.89300$ & $0.95386$ & $-3.76686$ & $-3.46103$\\
+$(2.0,\,0.3)$ & $-1.68795$ & $-0.11609$ & $-0.40467$ & $-5.62603$ & $-3.04503$\\
+$(4.0,\,4.0)$ & $4.64890$ & $1.95386$ & $1.95386$ & $1.14118$ & $1.14118$\\
+$(0.2,\,1.5)$ & $-1.83109$ & $-0.32247$ & $-0.78246$ & $-2.74398$ & $-5.13738$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+(The table shows formula (6); the finite differences agree to the digits shown.)
+
+\subsubsection*{Page 1: the derivative table}
+
+\begin{enumerate}[label={[N\arabic*]},leftmargin=3.4em,start=27]
+\item \textbf{Page~1 is the heuristic, page~2 the proof.} The table comes from the
+pointwise derivative at $x\ne T_X$. Moving the derivative inside the expectation
+needs $P(X=T_X)=0$ (R3) and an integrable bound on the difference quotients;
+page~2 supplies exactly this, so a forward reference (``justified on page~2'')
+would connect the two. The $q_a$ row needs no such care, since
+$(x-T-h)^2-(x-T)^2=-2h(x-T)+h^2$ is smooth. Wording: ``distant'' should be
+``distance'', and the first sentence reads better as ``moving the reference to
+the right by $h$ shortens the distance when $x>T_X$ and lengthens it when
+$x<T_X$''. A sanity check worth recording: $g_X=1-2F_X(T_X)$ vanishes exactly when
+$T_X$ is the median, the familiar fact that the median minimizes $E|X-t|$. For the
+Huber reference of a skewed margin $T_X\ne m_X$, so $g_X\ne0$ ($-0.144$ above), and
+the $\mu_a$ row does not vanish.
+\end{enumerate}
+
+\subsubsection*{Page 2: the Taylor remainder (also B4)}
+
+The argument is correct and follows S1.4 point by point, and it fills in the
+case analysis that S1.4 leaves out. It also completes B4 of the plan.
+
+\begin{enumerate}[label={[N\arabic*]},leftmargin=3.4em,start=28]
+\item \textbf{Case split of the inequality.} The first case should be $|u|>|h|$
+strictly: then $u-h$ has the same sign as $u$ and the left side is $0$. At
+$|u|=|h|$ with $u=h$, $u-h=0$ does not have the sign of $u$; the left side is still
+$0$, and in any case this point is covered by the second case. In the second case
+write both bounds used: $\bigl||u-h|-|u|\bigr|\le|h|$ by the reverse triangle
+inequality, and $|h\operatorname{sign}(u)|\le|h|$, which together give $2|h|$. The
+convention $\operatorname{sign}(0)=0$ is consistent: at $u=0$ the left side is
+$|h|$.
+
+\item \textbf{Write the intermediate bound.} Taking expectations gives
+$\bigl|E|X-T_X-h|-E|X-T_X|+h\,g_X\bigr|\le2|h|\,P(|X-T_X|\le|h|)$, and
+$P(|X-T_X|\le|h|)\downarrow P(X=T_X)=0$ by continuity of probability, using R3
+(no mass at the reference). This is the line that turns the inequality into
+$o(|h|)$. Finiteness of $E|X|$ (R4) makes both expectations finite.
+
+\item \textbf{The reason is dominated convergence.} ``Outside the bound it should
+be $0$ everywhere'' should be replaced by: $b\ind\{|X-T_X|\le|h|\}\to
+b\ind\{X=T_X\}=0$ almost surely as $h\to0$, dominated by $b$ with $E(b)<\infty$
+(R4), so $E(b\ind\{|X-T_X|\le|h|\})\to0$. This is the sentence in S1.4,
+``integrability and no boundary atom imply $P[b\ind\{|X-T_X|\le|h|\}]\to0$''.
+
+\item \textbf{Joint expansion: two lines to add.} (i) The cross term is
+$o(|h_X|+|h_Y|)$ because $|h_Xh_Y|\le(|h_X|+|h_Y|)^2$. (ii) The squared rows are
+not written: $q_a(T_X+h)-q_a(T_X)=-2h\,E(X-T_X)+h^2$ exactly, which is S1.4's
+``algebraically exact up to the shift squared'', and $\mu_b$, $q_b$ follow in the
+same way. Wording: ``what we can should'' should be ``what we can show''.
+\end{enumerate}
+
+\subsubsection*{Pages 2--3: proof of formula (6)}
+
+The decomposition and the limit are correct and give (6). Two points in the
+write-up.
+
+\begin{enumerate}[label={[N\arabic*]},leftmargin=3.4em,start=32]
+\item \textbf{Subscript slip in $M_\varepsilon$.} The first display has
+$\varepsilon\,\phi_\tau(z)$, but under $F_\varepsilon$ the profile of the added point is
+evaluated at the contaminated references, so it should be
+$\varepsilon\,\phi_{\tau_\varepsilon}(z)$. Your rearranged line already uses
+$\phi_{\tau_\varepsilon}(z)$, so only the first display needs the fix, and the limit
+is unaffected because $\phi_{\tau_\varepsilon}(z)-\phi_\tau(z)=O(\varepsilon)$. Also state
+explicitly that the $X$-margin of $F_\varepsilon$ is $(1-\varepsilon)F_X+\varepsilon\delta_x$:
+this is why $\IF_{T_X}$ is evaluated at $x$ alone, as in A2. The left annotation
+presumably means ``change through the references''.
+
+\item \textbf{Write the two limits.} (i) By page~2 with
+$(h_X,h_Y)=\tau_\varepsilon-\tau=\varepsilon(\IF_{T_X}(x),\IF_{T_Y}(y))+o(\varepsilon)$ (A2),
+\[
+\frac{P(\phi_{\tau_\varepsilon}-\phi_\tau)}{\varepsilon}
+=\dot M_X\frac{h_X}{\varepsilon}+\dot M_Y\frac{h_Y}{\varepsilon}+\frac{o(|h_X|+|h_Y|)}{\varepsilon}
+\to\dot M_X\IF_{T_X}(x)+\dot M_Y\IF_{T_Y}(y),
+\]
+since $h=O(\varepsilon)$ makes the remainder $o(\varepsilon)$. (ii) The second term carries
+the factor $\varepsilon$, so after division only the bracket remains, and
+$\phi_{\tau_\varepsilon}(z)-P\phi_{\tau_\varepsilon}\to\phi_\tau(z)-M$ because
+$\tau_\varepsilon\to\tau$, $\tau\mapsto\phi_\tau(z)$ is continuous and $\tau\mapsto P\phi_\tau$
+is differentiable. ``Since in the parentheses has term $\varepsilon$'' should say this.
+Exceptional points: (6) holds for $x\notin\{m_X,m_X\pm d_X\}$ and
+$y\notin\{m_Y,m_Y\pm d_Y\}$, with the one-sided values of A1 and A2 (N17) at
+those points. The profile part $\phi_\tau(z)$ is continuous in $z$ and adds no
+exceptions.
+\end{enumerate}
+
+\subsubsection*{Conditions used}
+
+R3 (no mass at the references, plus the conditions behind $\IF_{T_X}$ and
+$\IF_{T_Y}$, namely R2 and R3) and integrability from R4. A3 itself needs only
+$E|X|$, $E|Y|$, $E(a^2)$ and $E(b^2)$ finite; the higher moments in R4 serve the
+CLT and the variance (B5).
+
+\subsubsection*{Comparison with Section 3.1 and S1.4}
+
+Every display agrees: the definitions of $g_X$, $e_X$, $g_Y$, $e_Y$, the
+$\dot M_X$ and $\dot M_Y$ vectors, formula (6), and S1.4's remainder inequality,
+weighted product bound, cross-term bound and squared-radius statement. Nothing
+is missing from the paper. Reading the text around (6) closely shows two
+punctuation slips, recorded in Section~\ref{sec:updates} (items 2 and 3): the
+display defining $g_X,e_X,g_Y,e_Y$ ends with a period although the sentence
+continues ``they are'', and formula (6) ends with a comma although the next
+sentence begins ``The correlation is a smooth function of $M$''.
+
+One quantity to keep for later: in the example,
+$e_X-\mu_bg_X=0.215872+0.164149=0.380021=\operatorname{Cov}\{\operatorname{sign}(X-T_X),b\}$.
+This combination is the first part of the reference coefficient $\gamma_X$ in S1.4
+and the weak-null weight of Section 3.2, so it returns in A5 and A6.
+
+\subsubsection*{Status of A3}
+
+A3 is correct: the derivative table, the S1.4 remainder (which also completes B4)
+and formula (6). On the code side, \texttt{src/cdelta.py} does not form
+$\dot M_X$ as a separate vector. Around lines 959--982 it computes the direct
+moment influence and the derivatives of the profile covariance and variances
+with respect to the references, already combined with the gradient structure of
+A4. That code check therefore fits best in A5, where it is done
+(Section~\ref{sec:A5}, N52).
+
+\section{A4: the correlation map and its gradient (formulas (2) and (7))}\label{sec:A4}
+
+Target: formula (2), the target $\rho_{\mathrm P}=\rho_{\mathrm P}(M)$ and the
+estimator $\widehat\rho_{\mathrm P}=\rho_{\mathrm P}(\widehat M)$, and formula (7),
+the gradient $\nabla\rho_{\mathrm P}$ and $\IF_\rho=\nabla\rho_{\mathrm P}^\top\IF_M$
+(Section 3.1, S1.4; R3, R4). Handwritten pages: A4 pp.~1--2.
+
+\subsection{Transcription}
+
+\subsubsection*{Page 1}
+
+\textbf{Proof for formula (2):} still denote $a=|X-T_X|$, $b=|Y-T_Y|$,
+$M=(\nu,\mu_a,\mu_b,q_a,q_b)^\top=(E(ab),E(a),E(b),E(a^2),E(b^2))^\top$; let $N$ be
+the covariance, $D$ be the multiplier of two standard deviation\rn{N34}; we have
+\[
+N=\nu-\mu_a\mu_b,\qquad V_a=q_a-\mu_a^2,\qquad V_b=q_b-\mu_b^2,\qquad D=\sqrt{V_aV_b},
+\]
+$\therefore$ when $V_a,V_b>0$, we have
+\[
+\rho_{\mathrm P}=\frac ND=\frac{\nu-\mu_a\mu_b}{\sqrt{(q_a-\mu_a^2)(q_b-\mu_b^2)}}
+\quad\longrightarrow\quad\text{formula (2)}.
+\]
+In the sample version, we are using the same function, using the fitting distance
+$\hat a_i$, $\hat b_i$,
+\[
+\hat\nu-\bar a\bar b=\frac1n\sum_i(\hat a_i-\bar a)(\hat b_i-\bar b),\qquad
+\hat q_a-\bar a^2=\frac1n\sum_i(\hat a_i-\bar a)^2,
+\]
+and the same for the other variance. When we substitute $N/D$, the $1/n$ are
+cancelled out, and get the sample Pearson for (2),
+$\widehat\rho_{\mathrm P}=\rho_{\mathrm P}(\widehat M)$\rn{N35}.
+
+\textbf{Proof for formula (7):} first find out the differentials of the numerator
+and the two variances:
+\[
+dN=d\nu-\mu_b\,d\mu_a-\mu_a\,d\mu_b,\qquad
+dV_a=dq_a-2\mu_a\,d\mu_a,\qquad
+dV_b=dq_b-2\mu_b\,d\mu_b;
+\]
+from $D=(V_aV_b)^{1/2}$, we get
+$\dfrac{dD}{D}=\dfrac12\Bigl(\dfrac{dV_a}{V_a}+\dfrac{dV_b}{V_b}\Bigr)$, and get
+\[
+d\rho_{\mathrm P}=\frac{dN}{D}-\frac{N}{D^2}\,dD
+=\frac{dN}{D}-\frac{\rho_{\mathrm P}}2\Bigl(\frac{dV_a}{V_a}+\frac{dV_b}{V_b}\Bigr),
+\]
+and substitute $dN$, $dV_a$, $dV_b$ to get\rn{N36}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\shortstack[l]{Changing\\moment} & \shortstack{Contribution\\for numerator} & \shortstack{Contribution\\for denominator} & \shortstack{Sum of\\contribution}\\
+\midrule
+$\nu$ & $\dfrac1D$ & $0$ & $\dfrac1D$\\[6pt]
+$\mu_a$ & $-\dfrac{\mu_b}D$ & $\dfrac{\rho_{\mathrm P}\mu_a}{V_a}$ & $-\dfrac{\mu_b}D+\dfrac{\rho_{\mathrm P}\mu_a}{V_a}$\\[6pt]
+$\mu_b$ & $-\dfrac{\mu_a}D$ & $\dfrac{\rho_{\mathrm P}\mu_b}{V_b}$ & $-\dfrac{\mu_a}D+\dfrac{\rho_{\mathrm P}\mu_b}{V_b}$\\[6pt]
+$q_a$ & $0$ & $-\dfrac{\rho_{\mathrm P}}{2V_a}$ & $-\dfrac{\rho_{\mathrm P}}{2V_a}$\\[6pt]
+$q_b$ & $0$ & $-\dfrac{\rho_{\mathrm P}}{2V_b}$ & $-\dfrac{\rho_{\mathrm P}}{2V_b}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+(The last column is marked ``Gradient''.)
+
+\subsubsection*{Page 2}
+
+For the last column, the sum of contribution, it's the gradient, and
+\[
+\nabla\rho_{\mathrm P}=\Bigl(\frac1D,\ -\frac{\mu_b}D+\frac{\rho_{\mathrm P}\mu_a}{V_a},\
+-\frac{\mu_a}D+\frac{\rho_{\mathrm P}\mu_b}{V_b},\ -\frac{\rho_{\mathrm P}}{2V_a},\
+-\frac{\rho_{\mathrm P}}{2V_b}\Bigr)^\top
+\quad\longrightarrow\quad\text{formula (7)}.
+\]
+When we add a little contamination at $z$, we have
+$M_\varepsilon-M=\varepsilon\,\IF_M(z)+o(\varepsilon)$; since the variance for both side are
+positive, $\rho_{\mathrm P}(M)$ is differentiate at current $M$\rn{N37},
+\[
+\therefore\ \rho_{\mathrm P}(M_\varepsilon)-\rho_{\mathrm P}(M)=\nabla\rho_{\mathrm P}^\top(M_\varepsilon-M)+o(\varepsilon);
+\]
+divided $\varepsilon$ for both side we get $\IF_\rho(z)=\nabla\rho_{\mathrm P}^\top\IF_M(z)$,
+and substitute the formulas in S1.4 into the first order Taylor expansion, we get
+\[
+\sqrt n(\widehat\rho_{\mathrm P}-\rho_{\mathrm P})=\frac1{\sqrt n}\sum_{i=1}^n
+\nabla\rho_{\mathrm P}^\top\IF_M(Z_i)+o_p(1)\rn{N38}.
+\]
+
+\subsubsection*{Code check: \texttt{src/cdelta.py}, lines 931--958 (translated)}
+
+\textbf{Moments, variances, $D$ and $\hat\rho_{\mathrm P}$.}
+
+\begin{center}
+\small
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{7.5cm}@{}}
+\toprule
+Lines & Code & Comparison\\
+\midrule
+931--932 & \texttt{profile\_x}, \texttt{profile\_y} & Compute $\hat a_i$ and $\hat b_i$ with the fitted references.\\
+933--941 & \texttt{moments} & Computes $(\hat\nu,\hat\mu_a,\hat\mu_b,\hat q_a,\hat q_b)$ in this order. The first entry \texttt{mean(profile\_x * profile\_y)} keeps the pairing.\\
+942--946 & \texttt{mean\_x}, \texttt{mean\_y}, \texttt{variance\_x}, \texttt{variance\_y} & The variances are $\hat q_a-\hat\mu_a^2$ and $\hat q_b-\hat\mu_b^2$. An error is raised when either computed value is nonpositive.\\
+947--949 & \texttt{covariance}, \texttt{denominator}, \texttt{estimate} & In order $\hat\nu-\hat\mu_a\hat\mu_b$, $\hat D=\sqrt{\hat v_a\hat v_b}$, and $\hat\rho_{\mathrm P}=\widehat{\operatorname{Cov}}(\hat a,\hat b)/\hat D$. Matches formula (2).\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Gradient.} Lines 950--958 compute the gradient in the same order as
+\texttt{moments}. In the paper's notation, the five entries are:
+
+\begin{center}
+\small
+\begin{tabular}{@{}llc@{}}
+\toprule
+Line & Coordinate & Component of (7) in the code\\
+\midrule
+952 & $\nu$ & $1/\hat D$\\
+953 & $\mu_a$ & $-\hat\mu_b/\hat D+\hat\rho_{\mathrm P}\hat\mu_a/\hat v_a$\\
+954 & $\mu_b$ & $-\hat\mu_a/\hat D+\hat\rho_{\mathrm P}\hat\mu_b/\hat v_b$\\
+955 & $q_a$ & $-\hat\rho_{\mathrm P}/(2\hat v_a)$\\
+956 & $q_b$ & $-\hat\rho_{\mathrm P}/(2\hat v_b)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Lines 953--954 also pass the cross-subscript check. For $\mu_a$, the numerator
+part uses the other margin's \texttt{mean\_y}, and the variance part uses this
+margin's \texttt{mean\_x / variance\_x}; both signs agree with the hand derivation.
+
+\textbf{Results.} I called the public entry point \texttt{rho\_profile.infer()},
+read the five moments and the gradient that the function actually computes, and
+checked them with an independent Pearson computation and central finite
+differences.
+\begin{itemize}[leftmargin=2em]
+\item Nonzero-correlation sample: the code and \texttt{np.corrcoef} both give
+$\hat\rho_{\mathrm P}=0.338084421092$. The largest absolute difference between the
+five gradient entries and the finite differences is $3.77\times10^{-11}$.
+\item Zero-correlation sample: the code gives $\hat\rho_{\mathrm P}=0$ and gradient
+$(0.5,-2,-1,0,0)^\top$\rn{N39}. The finite differences in the two squared-moment
+directions are also exactly zero.
+\item Test coverage: all 14 related repository tests pass.
+\end{itemize}
+
+\textbf{A reproducible numerical edge case.} When the distances vary only by
+$1\pm10^{-9}$, the centered variance is about $10^{-18}$, but the second moment
+minus the squared mean in line 943 cancels to zero in double precision, which
+triggers the degeneracy error in lines 945--946\rn{N40}. This example can be
+recorded in the A4 check; the algebraic correspondence between formula and code
+still holds.
+
+\subsection{Review}
+
+\subsubsection*{Are formulas (2) and (7) correct?}
+
+Yes. The target and the estimator in (2), the five components of
+$\nabla\rho_{\mathrm P}$ and $\IF_\rho=\nabla\rho_{\mathrm P}^\top\IF_M$ all agree with
+your derivation. Checks under the bivariate lognormal law of A3
+($\operatorname{corr}(U,V)=0.5$), where
+$M=(2.318169,\,1.140352,\,1.140352,\,4.873118,\,4.873118)$,
+$v_a=v_b=D=3.572716$ and $\rho_{\mathrm P}=0.284872$:
+
+\begin{itemize}[leftmargin=2em]
+\item Formula (7) gives $(0.279899,\,-0.228257,\,-0.228257,\,-0.039868,\,-0.039868)$.
+Central differences of $\rho_{\mathrm P}(M)$ agree to $3.5\times10^{-11}$, and to
+$4.1\times10^{-11}$ at a second, asymmetric point
+$M+(0.3,-0.05,0.08,0.4,-0.2)$.
+\item The two invariance identities of N36 hold for (7) to machine precision
+($5.6\times10^{-17}$ and $-1.4\times10^{-17}$).
+\item Contaminating the joint law at $z$ and differencing
+$\rho_{\mathrm P}(M_\varepsilon)$ centrally ($\varepsilon=10^{-5}$, both references refitted)
+reproduces $\nabla\rho_{\mathrm P}^\top\IF_M(z)$, with $\IF_M$ from (6), to
+$2\times10^{-10}$ or better:
+\end{itemize}
+
+\begin{center}
+\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+$z=(x,y)$ & Finite difference of $\rho_{\mathrm P}(M_\varepsilon)$ & $\nabla\rho_{\mathrm P}^\top\IF_M(z)$\\
+\midrule
+$(0.8,\,3.0)$ & $-0.232913$ & $-0.232913$\\
+$(2.0,\,0.3)$ & $-0.007891$ & $-0.007891$\\
+$(4.0,\,4.0)$ & $0.318265$ & $0.318265$\\
+$(0.2,\,1.5)$ & $0.053899$ & $0.053899$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The last check runs the whole chain (3)--(7) at the population level, so it is
+the population version of the sensitivity-curve check planned for the end.
+
+\subsubsection*{Page 1: formula (2) and the gradient table}
+
+\begin{enumerate}[label={[N\arabic*]},leftmargin=3.4em,start=34]
+\item \textbf{Notation.} The paper writes $v_a$, $v_b$ in lower case and uses no
+letter for the numerator. Your $N$ and $V_a$ are fine in the notebook, but $\mathcal N$
+already names the no-crossing event in Section~4, so $v_a$, $v_b$ and
+$\nu-\mu_a\mu_b$ are safer in anything that goes to Hoorn. ``Multiplier of two
+standard deviations'' should be ``product''. The condition $v_a,v_b>0$ is R3
+(both profile variances positive).
+
+\item \textbf{Sample version: three points to state.} (i) The identity does not
+depend on the divisor: $n$ or $n-1$ cancels as long as numerator and variances
+use the same one. (ii) $\widehat M$ is formed with the fitted references,
+$\hat a_i=|X_i-\widehat T_X|$ and $\hat b_i=|Y_i-\widehat T_Y|$, so
+$\widehat\rho_{\mathrm P}=\rho_{\mathrm P}(\widehat M)$ is a smooth map of moments that
+themselves contain estimated nuisance parameters. This is why the delta method on
+page~2 needs the expansion of $\widehat M$ from S1.4, reference terms included.
+(iii) $\rho_{\mathrm P}(\widehat M)$ is defined only when both empirical profile
+variances are positive. The paper says the estimator is undefined otherwise;
+under R3 and consistency this event has probability tending to one.
+
+\item \textbf{Differentials and table: correct; two invariance checks worth
+adding.} The quotient rule and the table are right, and each row of the sum column
+is the matching component of (7). Two identities give an independent check that
+mixes the numerator and denominator columns. Rescaling $a\mapsto\lambda a$ with
+$\lambda>0$ leaves $\rho_{\mathrm P}$ unchanged (a negative $\lambda$ would change its
+sign, and the identity below differentiates at $\lambda=1$, so only $\lambda$ near $1$
+is used) and moves $(\nu,\mu_a,q_a)$ in the direction
+$(\nu,\mu_a,2q_a)$, so
+\[
+\nu\,\partial_\nu\rho+\mu_a\,\partial_{\mu_a}\rho+2q_a\,\partial_{q_a}\rho
+=\frac{\nu-\mu_a\mu_b}{D}+\rho_{\mathrm P}\frac{\mu_a^2-q_a}{v_a}=\rho_{\mathrm P}-\rho_{\mathrm P}=0 .
+\]
+Shifting $a\mapsto a+t$ also leaves $\rho_{\mathrm P}$ unchanged and moves
+$(\nu,\mu_a,q_a)$ in the direction $(\mu_b,1,2\mu_a)$, so
+$\mu_b\,\partial_\nu\rho+\partial_{\mu_a}\rho+2\mu_a\,\partial_{q_a}\rho=0$, which
+(7) satisfies term by term. A further remark for A6: every entry of the
+denominator column carries the factor $\rho_{\mathrm P}$, so at $\rho_{\mathrm P}=0$
+the gradient reduces to $(1/D,-\mu_b/D,-\mu_a/D,0,0)$ and only covariance terms
+remain.
+\end{enumerate}
+
+\subsubsection*{Page 2: influence function and delta method}
+
+\begin{enumerate}[label={[N\arabic*]},leftmargin=3.4em,start=37]
+\item \textbf{Differentiability.} ``Differentiate'' should be ``differentiable''.
+More precisely, $\rho_{\mathrm P}(\cdot)$ is smooth on the open set
+$\{v_a>0,\,v_b>0\}$, so
+$\rho_{\mathrm P}(M_\varepsilon)-\rho_{\mathrm P}(M)=\nabla\rho_{\mathrm P}^\top(M_\varepsilon-M)+o(|M_\varepsilon-M|)$,
+and $o(|M_\varepsilon-M|)=o(\varepsilon)$ because $M_\varepsilon-M=O(\varepsilon)$ by A3. The
+exceptional points of $\IF_\rho$ are those of $\IF_M$ (N33).
+
+\item \textbf{Name the theorem, and the remainder symbol.} The last display is the
+delta method (van der Vaart, Theorem~3.1). It needs $\sqrt n(\widehat M-M)=O_p(1)$,
+which follows from the linear representation in S1.4 and the CLT with
+$E|\IF_M|^2<\infty$ (R4), plus differentiability of $\rho_{\mathrm P}$ at $M$. The
+remainder is then $o_p(|\widehat M-M|)\cdot\sqrt n=o_p(1)$. In the handwriting the last
+symbol could be read as $O_p(1)$; it must be $o_p(1)$. This step is the
+unstudentized half of B6 (S1.8); studentization by $\widehat V_\rho$ and Slutsky
+remain for B5 and B6.
+\end{enumerate}
+
+\subsubsection*{Code check}
+
+Correct. I compared lines 931--958 directly, and every line number and entry in
+your tables matches. The cross-subscript check is the right one to make: in the
+lognormal example of this document both margins have the same law, so
+$\mu_a=\mu_b$ and a swap of \texttt{mean\_x} and \texttt{mean\_y} would go
+unnoticed there. Your finite differences on samples with different margins are
+what rule it out.
+
+\begin{enumerate}[label={[N\arabic*]},leftmargin=3.4em,start=39]
+\item \textbf{The zero-correlation sample matches N36.} At $\hat\rho_{\mathrm P}=0$
+the gradient reduces to $(1/\hat D,-\hat\mu_b/\hat D,-\hat\mu_a/\hat D,0,0)$, so your
+values correspond to $\hat D=2$, $\hat\mu_b=4$ and $\hat\mu_a=2$. The squared-moment
+finite differences are exactly zero, not only approximately, because a change in
+$q_a$ or $q_b$ leaves the numerator $\hat\nu-\hat\mu_a\hat\mu_b=0$ untouched.
+
+\item \textbf{The edge case is a code-robustness note, not a formula issue.} The
+one-pass formula $\hat q_a-\hat\mu_a^2$ has relative error of about
+$\epsilon_{\mathrm{mach}}\hat\mu_a^2/\hat v_a$. With profile coefficients of variation
+$10^{-2}$, $10^{-4}$, $10^{-6}$ and $10^{-9}$ (1000 values around 1), the
+relative errors against the centered formula are $4.5\times10^{-13}$,
+$8.4\times10^{-9}$, $6.5\times10^{-5}$, and a wrong sign at $10^{-9}$. The effect
+therefore matters only for an almost degenerate margin, and neither R3 nor the
+paper's statement that the estimator is undefined at zero empirical variance is
+affected. The covariance in line 947 has the same one-pass form. If the code is
+revised later, computing the variances and the covariance from centered profiles
+removes the cancellation; the gradient can still use $\hat\mu_a$, $\hat\mu_b$,
+$\hat v_a$ and $\hat v_b$. Severity: code-level, minor. It is not a main-text item.
+\end{enumerate}
+
+\subsubsection*{Conditions used}
+
+R3 (positive profile variances) for differentiability, and R4 for a finite
+variance of $\IF_\rho$ in the delta method. The conditions behind $\IF_M$ (R2--R4)
+enter through A3.
+
+\subsubsection*{Comparison with Section 3.1 and S1.4}
+
+Formula (2), both parts, and formula (7), the gradient and
+$\IF_\rho=\nabla\rho_{\mathrm P}^\top\IF_M$, agree with your derivation component by
+component, as does the sentence in S1.4 that the gradient gives $\IF_\rho$ and that
+R4 makes its variance finite. The text around (2) and (7) has no punctuation or
+notation problems, so nothing is added to the list in Section~\ref{sec:updates}.
+
+\subsubsection*{Status of A4}
+
+A4 is complete: formula (2), the gradient (7), $\IF_\rho=\nabla\rho_{\mathrm P}^\top\IF_M$
+and the code check of lines 931--958. The one remaining code link, lines 959--982,
+where the gradient is combined with the reference terms of A3, is checked in A5.
+
+\section{A5: the full influence function and the variance estimator (formula (8))}\label{sec:A5}
+
+Target: the collected form
+$\IF_\rho=\IF_{\rho,\mathrm{direct}}+\gamma_X\IF_{T_X}+\gamma_Y\IF_{T_Y}$ with the
+coefficients of S1.4, the asymptotic variance $V_\rho$, the plug-in estimator
+(8), and its consistency with the Gaussian KDE (Section 3.1, S1.4, S1.5, S1.8;
+R1--R6). Handwritten pages: A5 pp.~1--3. Pages 2--3 also cover the
+variance-consistency part of B5 and the studentized half of B6.
+
+\subsection{Transcription}
+
+\subsubsection*{Page 1}
+
+Recall that $\phi(Z)=(ab,a,b,a^2,b^2)^\top$, $M=E(\phi(Z))$,
+$u_X=\IF_{T_X}(X)$, $u_Y=\IF_{T_Y}(Y)$. From formula (6), we have
+$\IF_M(Z)=\phi(Z)-M+\dot M_Xu_X+\dot M_Yu_Y$; from formula (7), we have
+\[
+\IF_\rho(Z)=\nabla\rho_{\mathrm P}^\top\IF_M(Z)
+=\underbrace{\nabla\rho_{\mathrm P}^\top(\phi(Z)-M)}_{H_{\mathrm{dir}}(Z)}
++\underbrace{(\nabla\rho_{\mathrm P}^\top\dot M_X)}_{\gamma_X}u_X
++\underbrace{(\nabla\rho_{\mathrm P}^\top\dot M_Y)}_{\gamma_Y}u_Y\rn{N41}.
+\]
+Let's fix two reference points, $N=\nu-\mu_a\mu_b$, $D=\sqrt{v_av_b}$; for a pair
+of observation, we have on $N$ is:
+\[
+(ab-\nu)-\mu_b(a-\mu_a)-\mu_a(b-\mu_b)=(a-\mu_a)(b-\mu_b)-N,
+\]
+and the direct influence of $v_a=q_a-\mu_a^2$ is $(a-\mu_a)^2-v_a$, for $v_b$ is
+$(b-\mu_b)^2-v_b$;
+$\therefore\ d\rho_{\mathrm P}=\dfrac{dN}{D}-\dfrac{\rho_{\mathrm P}}2\Bigl(\dfrac{dv_a}{v_a}+\dfrac{dv_b}{v_b}\Bigr)$,
+and $-N/D$ cancels out with $\rho_{\mathrm P}$,
+\[
+\therefore\ H_{\mathrm{dir}}(Z)=\frac{(a-\mu_a)(b-\mu_b)}{D}
+-\frac{\rho_{\mathrm P}}2\Bigl\{\frac{(a-\mu_a)^2}{v_a}+\frac{(b-\mu_b)^2}{v_b}\Bigr\}\rn{N42}.
+\]
+For the reference term $(\gamma_Xu_X+\gamma_Yu_Y)$, take $X$ an example; we have
+\[
+\begin{aligned}
+\gamma_X&=-\frac{e_X}{D}+\Bigl(-\frac{\mu_b}{D}+\frac{\rho_{\mathrm P}\mu_a}{v_a}\Bigr)(-g_X)
++\Bigl(-\frac{\rho_{\mathrm P}}{2v_a}\Bigr)\{-2E(X-T_X)\}\\
+&=\frac{-e_X+\mu_bg_X}{D}+\rho_{\mathrm P}\frac{E(X-T_X)-\mu_ag_X}{v_a}\rn{N43}.
+\end{aligned}
+\]
+By exchanging the two margins:
+\[
+\gamma_Y=\frac{-e_Y+\mu_ag_Y}{D}+\rho_{\mathrm P}\frac{E(Y-T_Y)-\mu_bg_Y}{v_b}.
+\]
+
+\subsubsection*{Page 2}
+
+We have proved the first order expansion for the moment estimation, and we want
+to conduct delta method on correlation coefficient, so we have
+\[
+\sqrt n(\widehat\rho_{\mathrm P}-\rho_{\mathrm P})=\frac1{\sqrt n}\sum_{i=1}^nH(Z_i)+o_p(1),\qquad
+H=H_{\mathrm{dir}}+\gamma_Xu_X+\gamma_Yu_Y .
+\]
+Since the direct terms have the expectation of $0$, we have $EH=0$\rn{N44}; by using
+the Central Limit Theorem on IID observation, we get the variance that
+$V_\rho=E(H(Z))^2$. Let $L=\gamma_Xu_X+\gamma_Yu_Y$;
+\[
+\begin{aligned}
+\therefore\ V_\rho&=\operatorname{Var}(H_{\mathrm{dir}})+\operatorname{Var}(L)+2\operatorname{Cov}(H_{\mathrm{dir}},L),\\
+\operatorname{Var}(L)&=\gamma_X^2\operatorname{Var}(u_X)+\gamma_Y^2\operatorname{Var}(u_Y)+2\gamma_X\gamma_Y\operatorname{Cov}(u_X,u_Y).
+\end{aligned}
+\]
+
+\textbf{Proof for formula (8):} for every $Z_i=(X_i,Y_i)$, use the same $n$ pair
+observations to estimate; here is the table:
+
+\begin{center}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{9.2cm}@{}}
+\toprule
+Population quantity & Sample plug-in, the estimator\\
+\midrule
+$m_W$, $d_W$, $s_W$, $T_W$ & Sample median, raw MAD, $k\hat d_W$, fitted Huber root\\
+$f_W(m_W)$, $f_W(m_W\pm d_W)$ & Gaussian KDE evaluated at $\hat m_W$, $\hat m_W\pm\hat d_W$\\
+$A_W$, $B_W$ & Sample averages of the linear-region indicator and weighted residuals over the fitted standardized residuals\\
+$M$, $g_X$, $e_X$, $g_Y$, $e_Y$, $E(X-T_X)$, $E(Y-T_Y)$ & Paired distances and sample averages computed at the fitted reference points\\
+$\nabla\rho_{\mathrm P}$, $\gamma_X$, $\gamma_Y$, $u_X$, $u_Y$ & Substitute the above estimators into the formulas before\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+$\therefore$ for each pair of observation we get a $\widehat H_i$, and formula (8)
+centers these $n$ pooled scalars and computes the sample variance:
+\[
+\widehat V_\rho=\frac1{n-1}\sum_{i=1}^n(\widehat H_i-\bar{\widehat H})^2
+=\frac{n}{n-1}\bigl(P_n\widehat H^2-(P_n\widehat H)^2\bigr)\quad\longrightarrow\quad\text{formula (8)};
+\]
+$EH=0$ overall, but fitted $\widehat H_i$ in finite samples should not always be
+$0$\rn{N45}.
+
+\textbf{S1.5:} for an example of one margin, the KDE of Gaussian is:
+\[
+\widehat f_h(t)=P_ng_{t,h},\qquad g_{t,h}(w)=\frac1h\varphi\Bigl(\frac{w-t}{h}\Bigr),\qquad
+\hat h=1.06\,\hat\sigma_Wn^{-1/5};
+\]
+$\because\ \hat\sigma_W\to_P\sigma_W>0$, $\therefore$ we can select a fixed constant
+$0<c_1<c_2$, to make $\hat h$ lie in probability at
+$[h_-,h_+]=[c_1n^{-1/5},c_2n^{-1/5}]$, and select a closed interval $I$ to make it
+lie within the neighbourhood of the boundary where $f$ is continuous. The
+Gaussian kernel is bounded, and the $g_{t,h}$ is bounded by $C/h$, and its partial
+derivative to $t$ and $h$ are bounded by $C/h^2$; take a grid space of $n^{-2}$
+over the $(t,h)$ yields at most $O(n^4)$ grid points. Apply to Hoeffding
+inequality to each point and the union bound, we get:
+\[
+\sup_{t\in I,\ h\in[h_-,h_+]}|\widehat f_h(t)-f(t)|\to_P0\rn{N46}.
+\]
+
+\subsubsection*{Page 3}
+
+For the fitted value of $t\in\{m,m-d,m+d\}$, $\hat t\to_Pt_0$,
+\[
+\therefore\ |\widehat f_{\hat h}(\hat t)-f(t_0)|\le\sup_{t,h}|\widehat f_h(t)-f(t)|+|f(\hat t)-f(t_0)|\to_P0\rn{N47}.
+\]
+From what we have derived before, we have
+$\|\widehat H-H\|_{P,2}=\{P(\widehat H-H)^2\}^{1/2}=o_p(1)$\rn{N48}; we then separate the
+difference:
+\[
+P_n\widehat H^2-PH^2=\underbrace{(P_n-P)(\widehat H^2-H^2)}_{\text{\textcircled{\scriptsize 1}}}
++\underbrace{P(\widehat H^2-H^2)}_{\text{\textcircled{\scriptsize 2}}}
++\underbrace{(P_n-P)H^2}_{\text{\textcircled{\scriptsize 3}}}.
+\]
+\textcircled{\scriptsize 1} is bounded by the Glivenko--Cantelli property of the
+squared function class, and this uniform law of large numbers applies to
+$\widehat H$ chosen from the same sample\rn{N49}.
+\textcircled{\scriptsize 2} can be shown by Cauchy--Schwarz inequality:
+$|P(\widehat H^2-H^2)|\le\|\widehat H-H\|_{P,2}(\|\widehat H\|_{P,2}+\|H\|_{P,2})=o_p(1)$.
+\textcircled{\scriptsize 3} can be applied by the law of large numbers to a fixed
+$H^2$ since $E(H^2)<\infty$.
+$\therefore\ P_n\widehat H^2\to_PPH^2=V_\rho$; for the remaining terms, we have
+$P_n\widehat H\to_PPH=0$, and we have $n/(n-1)\to1$ and get
+$\widehat V_\rho\to_PV_\rho$.
+
+Using the same function, we can get $\|\hat u_W-u_W\|_{P_n,2}=o_p(1)$, so we have
+\[
+|P_n(\hat u_X\hat u_Y-u_Xu_Y)|\le\|\hat u_X-u_X\|_{P_n,2}\|\hat u_Y\|_{P_n,2}
++\|u_X\|_{P_n,2}\|\hat u_Y-u_Y\|_{P_n,2}=o_p(1)\rn{N50}.
+\]
+Finally, combining the CLT in S1.4 and $\widehat V_\rho\to_PV_\rho>0$, the Slutsky
+theorem provides that:
+\[
+\frac{\sqrt n(\widehat\rho_{\mathrm P}-\rho_{\mathrm P})}{\sqrt{\widehat V_\rho}}\sim N(0,1)\rn{N51},
+\]
+which is a standard normal, which proves above.
+
+\subsubsection*{Code check of A3 and A5: \texttt{src/cdelta.py} (translated)}
+
+The A3 and A5 code checks pass. Lines 959--1004 agree with formulas (6)--(8).
+The default KDE also agrees with S1.5: the bandwidth is $1.06\hat\sigma_Wn^{-1/5}$,
+with divisor $n-1$ in the sample standard deviation.
+
+\textbf{1. A3's reference derivatives and $\gamma_X,\gamma_Y$.} Lines 970--983
+combine A3's moment derivatives into derivatives of the covariance and the
+variances. For $X$, write $N=\nu-\mu_a\mu_b$. A3 gives $\partial_{T_X}\nu=-e_X$,
+$\partial_{T_X}\mu_a=-g_X$ and $\partial_{T_X}q_a=-2E[X-T_X]$. Hence:
+
+\begin{center}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Code & Corresponding derivative\\
+\midrule
+\texttt{covariance\_tx}, lines 972--974 & $\partial_{T_X}N=-e_X+\mu_bg_X$\\
+\texttt{variance\_tx}, lines 978--980 & $\partial_{T_X}v_a=-2E[X-T_X]+2\mu_ag_X$\\
+\texttt{covariance\_ty}, \texttt{variance\_ty} & exchange the margins: $\partial_{T_Y}N$ and $\partial_{T_Y}v_b$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+One line of algebra then matches line 985 with S1.4:
+\[
+\begin{aligned}
+\underbrace{\frac{\partial_{T_X}N}{D}-\frac{\rho_{\mathrm P}}2\frac{\partial_{T_X}v_a}{v_a}}_{\texttt{coefficient\_x}}
+&=\frac{-e_X+\mu_bg_X}{D}-\frac{\rho_{\mathrm P}}2\frac{-2E[X-T_X]+2\mu_ag_X}{v_a}\\
+&=\frac{-e_X+\mu_bg_X}{D}+\rho_{\mathrm P}\frac{E[X-T_X]-\mu_ag_X}{v_a}\rn{N52}.
+\end{aligned}
+\]
+\texttt{coefficient\_y} in line 988 is the same. All quantities in the code are
+sample plug-ins at the fitted references.
+
+\textbf{2. Full influence function and formula (8)} (\texttt{src/cdelta.py},
+lines 970--989 [as written; the rows cover lines 959--1004]):
+
+\begin{center}
+\small
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{12.2cm}@{}}
+\toprule
+Lines & Result\\
+\midrule
+959--968 & Each row of \texttt{direct\_moment\_if} is $\phi_i-\widehat M$. Multiplying by A4's \texttt{gradient} gives the per-pair direct influence \texttt{direct\_if}.\\
+990--994 & For the same pair $i$, the direct term and the two reference terms are added: $\widehat H_i=\widehat H_{\mathrm{dir},i}+\hat\gamma_X\hat u_{X,i}+\hat\gamma_Y\hat u_{Y,i}$.\\
+995 & The actual sample mean $\bar{\widehat H}$ is subtracted from the full influence values.\\
+997--1004 & The default is \texttt{small\_sample\_correction="sample"}. In line 1003, \texttt{mean(influence**2)} divides by $n$ and is then multiplied by $n/(n-1)$, which gives exactly $\sum_i(\widehat H_i-\bar{\widehat H})^2/(n-1)$ of formula (8). Line 1004 then computes $\sqrt{\widehat V_\rho/n}$\rn{N53}.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Because lines 990--994 add the terms pair by pair first, the variance in line
+1003 automatically keeps the covariance between the direct and reference terms
+and the covariance between the two reference terms. \texttt{hc0} and \texttt{hc1}
+are optional divisor conventions; formula (8) corresponds to the default
+\texttt{sample}.
+
+\textbf{3. The KDE bandwidth of S1.5.} The default \texttt{kde} branch in lines
+684--686 passes the whole marginal sample and each evaluation point to
+\texttt{\_gaussian\_kde\_density}. The bandwidth is computed in lines 654--656:
+\begin{itemize}[leftmargin=2em]
+\item \texttt{n = values.size} is the marginal sample size.
+\item \texttt{np.std(values, ddof=1)} computes
+$\hat\sigma_W=\{\sum_i(W_i-\bar W)^2/(n-1)\}^{1/2}$.
+\item \texttt{1.06 * standard\_deviation * n ** (-0.2)} is $1.06\hat\sigma_Wn^{-1/5}$.
+\item Lines 659--662, that is
+\texttt{mean(exp(...)) / (sqrt(2*pi) * bandwidth)}, correspond to
+\[
+\widehat f_h(t)=(nh)^{-1}\textstyle\sum_i\varphi((W_i-t)/h).
+\] Here the kernel
+average divides by $n$, while the sample standard deviation above divides by
+$n-1$.
+\end{itemize}
+The three evaluation points are, in order, $\hat m$, $\hat m+\hat d$, $\hat m-\hat d$.
+The optional \texttt{crossfit\_kde} reuses the same bandwidth rule with the sample
+size and standard deviation of each training fold; \texttt{analytic} calls a
+supplied density function directly\rn{N54}.
+
+\textbf{4. Numerical checks.} I called the public entry point on 257 skewed pairs
+and recomputed independently.
+\begin{itemize}[leftmargin=2em]
+\item A3 and $\gamma$: moving one fitted reference at a time, finite differences
+of the five moments with respect to both references differ from A3's formulas by
+at most $2.06\times10^{-11}$. The same finite differences applied directly to the
+Pearson correlation differ from the code's two $\gamma$ values by at most
+$7.71\times10^{-11}$.
+\item Full IF and formula (8): independently rebuilt and centered pointwise
+influences differ from the code's by at most $1.07\times10^{-14}$. The separate
+sample variances of the three terms add to $2.592858$; with the covariances
+included the total is $2.559836$, equal to the code's $\widehat V_\rho$. The
+standard error is $0.0998021$ in both.
+\item KDE: recomputed with an independent sample standard deviation and Gaussian
+kernel sum, the bandwidth is $0.24130315$, and the three boundary densities differ
+from the code's by at most $1.11\times10^{-16}$.
+\end{itemize}
+All 24 related repository tests pass.
+
+\subsection{Review}
+
+\subsubsection*{Are the collected influence function and formula (8) correct?}
+
+Yes. Your $\gamma_X$ and $\gamma_Y$ are exactly the coefficients in S1.4, your
+plug-in table is the recipe stated after (8) and in S1.5, and your variance
+algebra gives (8). The closed form of $H_{\mathrm{dir}}$ is correct as well; the
+paper does not write it out (N42).
+
+\begin{itemize}[leftmargin=2em]
+\item \textbf{Coefficients} (bivariate lognormal law of A3--A4): $\gamma_X=-0.057412$
+from your closed form, from $\nabla\rho_{\mathrm P}^\top\dot M_X$, and from the
+covariance form of N43. By symmetry $\gamma_Y=\gamma_X$.
+\item \textbf{Direct term}: your closed form equals $\nabla\rho_{\mathrm P}^\top(\phi(z)-M)$ to
+eight decimals at the four test points of A3 ($-0.17645206$, $0.01601486$,
+$0.55207209$, $0.00435097$).
+\item \textbf{Variance and coverage.} $V_\rho=EH^2$ needs only fourth-order
+profile moments (R4), but the Monte Carlo error of an average of $H^2$ depends
+on $EH^4$, which involves eighth-order profile moments. For the A3 law a
+two-dimensional numerical integration (no simulation) gives $V_\rho=8.59$,
+$Ea^4=2.6\times10^3$, $Ea^8=7.9\times10^{13}$ and $EH^4=2.4\times10^8$, so even
+$4\times10^6$ draws leave a Monte Carlo standard error of about $7.7$, close to
+$V_\rho$ itself. Direct simulation therefore cannot pin $V_\rho$ down for this law.
+The check uses the same construction with $X=e^{0.5U}$, $Y=e^{0.5V}$,
+$\operatorname{corr}(U,V)=0.5$. Population values: $T=1.0565$ (median $1$),
+$B=-0.1438$, $\rho_{\mathrm P}=0.2706$, $\gamma_X=\gamma_Y=-0.2097$, and, by the same
+numerical integration, $V_\rho=2.705$, with
+$\operatorname{Var}(H_{\mathrm{dir}})=2.709$, $\operatorname{Var}(L)=0.041$ and
+$2\operatorname{Cov}(H_{\mathrm{dir}},L)=-0.046$. Here $EH^4=5.4\times10^3$, so
+simulation is adequate: $4\times10^6$ draws of $H$ give $2.748$ (SE $0.037$),
+within $1.2$ standard errors. (The first version of this report quoted the
+simulated value.) An independent implementation of
+your plug-in table (1000 replications per $n$):
+\end{itemize}
+
+\begin{center}
+\small
+\begin{tabular}{@{}rccccc@{}}
+\toprule
+$n$ & $n\operatorname{Var}(\widehat\rho_{\mathrm P})$ & Mean $\widehat V_\rho$ & Median $\widehat V_\rho$ & Wald coverage & Direct-only coverage\\
+\midrule
+500  & 2.490 & 2.230 & 1.984 & 0.912 & 0.909\\
+2000 & 2.685 & 2.555 & 2.326 & 0.947 & 0.947\\
+8000 & 2.745 & 2.677 & 2.553 & 0.941 & 0.941\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Both $n\operatorname{Var}(\widehat\rho_{\mathrm P})$ and $\widehat V_\rho$ approach $V_\rho=2.705$
+and the coverage approaches $0.95$. Here the reference term is small and its
+variance is almost cancelled by its covariance with the direct term, so the
+direct-only interval behaves the same. This is the situation S1.4 describes:
+a nonzero coefficient need not change the total variance much once the covariance
+is retained. Under the heavier-tailed A3 law the same code gives, at $n=2000$,
+$n\operatorname{Var}(\widehat\rho_{\mathrm P})=6.35$, mean $\widehat V_\rho=5.02$ and coverage
+$0.909$, against $V_\rho=8.59$. Since $\widehat V_\rho$ is itself an average of $\widehat H_i^2$,
+its sampling error also involves eighth-order moments. This is slow convergence
+of the kind Section~5 studies, not a defect of (8).
+
+\subsubsection*{Page 1: decomposition and coefficients}
+
+\begin{enumerate}[label={[N\arabic*]},leftmargin=3.4em,start=41]
+\item \textbf{Names.} The paper calls the pieces $\IF_\rho$,
+$\IF_{\rho,\mathrm{direct}}$ and $R=\gamma_X\IF_{T_X}+\gamma_Y\IF_{T_Y}$ (S1.4,
+Section~5). In the report to Hoorn, use these names instead of $H$,
+$H_{\mathrm{dir}}$ and $L$; the paper reserves $H_0$ for the weak-null influence
+function (Section 3.2), so $H$ invites confusion in A6.
+
+\item \textbf{The direct term in closed form.} With $z_a=(a-\mu_a)/\sqrt{v_a}$ and
+$z_b=(b-\mu_b)/\sqrt{v_b}$ your formula reads
+$H_{\mathrm{dir}}=z_az_b-\tfrac{\rho_{\mathrm P}}2(z_a^2+z_b^2)$, the classical influence
+function of a Pearson correlation (Devlin, Gnanadesikan and Kettenring, 1975)
+applied to the two profiles. Write out the cancellation you mention: the numerator
+contributes the constant $-N/D=-\rho_{\mathrm P}$ and the two variance terms contribute
+$+\tfrac{\rho_{\mathrm P}}2(1+1)=+\rho_{\mathrm P}$. The paper gives only
+$\nabla\rho_{\mathrm P}^\top(\phi-M)$, so this line is a useful addition to your notes,
+and could be a one-line addition to S1.4 if you and Hoorn want it.
+
+\item \textbf{Correct; a covariance reading of $\gamma_X$.} Because
+$a\operatorname{sign}(X-T_X)=X-T_X$, the second numerator is
+$E(X-T_X)-\mu_ag_X=\operatorname{Cov}\{\operatorname{sign}(X-T_X),a\}$, and the first is
+$-e_X+\mu_bg_X=-\operatorname{Cov}\{\operatorname{sign}(X-T_X),b\}$. Hence
+\[
+\gamma_X=-\frac1D\operatorname{Cov}\bigl\{\operatorname{sign}(X-T_X),\ b-\beta a\bigr\},\qquad
+\beta=\frac{\nu-\mu_a\mu_b}{v_a},
+\]
+where $b-\beta a$ differs from the least-squares residual
+$(b-\mu_b)-\beta(a-\mu_a)$ of $b$ on $a$ (with intercept) only by the constant
+$\mu_b-\beta\mu_a$, which does not change the covariance. The
+reference term of $X$ therefore vanishes when the sign of $X-T_X$ is uncorrelated
+with that residual. In the A3 example $\operatorname{Cov}\{\operatorname{sign},b\}=0.380021$ and
+$\operatorname{Cov}\{\operatorname{sign},a\}=0.613976$, which reproduces $-0.057412$. At
+$\rho_{\mathrm P}=0$, $\beta=0$ and only $\operatorname{Cov}\{\operatorname{sign}(X-T_X),b\}$
+remains, the weak-null weight of A6.
+\end{enumerate}
+
+\subsubsection*{Page 2: variance, formula (8) and the KDE}
+
+\begin{enumerate}[label={[N\arabic*]},leftmargin=3.4em,start=44]
+\item \textbf{$EH=0$ needs the reference part as well.} ``The direct terms have
+expectation $0$'' covers $H_{\mathrm{dir}}$ only. Add $Eu_X=Eu_Y=0$: $E\IF_m=0$
+because $P(W\le m)=1/2$, $E\IF_d=0$ for the same reason, and $E\psi_c(\zeta)=0$ at
+the root, so $E\IF_T=0$. Write $V_\rho=E\{H(Z)^2\}$. The CLT needs $V_\rho<\infty$:
+$u_X$ and $u_Y$ are bounded functions, so only $H_{\mathrm{dir}}$ needs moments, and
+its square involves $a^4$, $b^4$ and $a^2b^2$, which R4 controls. $V_\rho>0$ is R3.
+The decomposition and $\operatorname{Var}(L)$ are right; $\operatorname{Cov}(u_X,u_Y)$ is
+the paper's $\Gamma_{XY}$ and is nonzero in general (here $0.75$ for the A3 law).
+
+\item \textbf{The table and (8) are right; a remark on the mean of $\widehat H$.}
+The table matches the text after (8) and S1.5, including the bandwidth
+$1.06\hat\sigma_Wn^{-1/5}$ with divisor $n-1$ in $\hat\sigma_W$. On the mean: the direct
+part sums to zero exactly when the profile moments use divisor $n$ (the sum is
+$n(\hat\rho_{\mathrm P}-\hat\rho_{\mathrm P})$). With even $n$, no ties and an exact Huber root,
+$\sum_i(\tfrac12-\ind\{W_i\le\hat m\})=0$, $\sum_i(\tfrac12-\ind\{|W_i-\hat m|\le\hat d\})=0$
+and $\sum_i\psi_c(\hat\zeta_i)=0$ as well, so $P_n\widehat H=0$ up to rounding (below
+$2\times10^{-15}$ in the simulation above). With odd $n$, ties or a root accepted
+with a residual tolerance it is $O(n^{-1})$. Centering is therefore harmless, and
+the paper's ``need not average exactly to zero'' is the right general statement.
+
+\item \textbf{The KDE argument controls only the stochastic part.} Your constants
+are right: $|g_{t,h}|\le C/h$, the $t$-derivative is $C/h^2$, and the
+$h$-derivative is $-(1-u^2)\varphi(u)/h^2$ with $u=(w-t)/h$, also $C/h^2$. Hoeffding
+gives exponent of order $nh_-^2=n^{3/5}$, which beats $O(n^4)$ grid points, and
+the mesh error is $O(n^{-2}h_-^{-2})=O(n^{-8/5})$. This bounds
+$|(P_n-P)g_{t,h}|=|\widehat f_h(t)-E\widehat f_h(t)|$. The bias
+$E\widehat f_h(t)-f(t)=\int g_{t,h}(w)f(w)\,dw-f(t)$ must also vanish uniformly on
+$I\times[h_-,h_+]$. S1.5 does this in its own paragraph: split at $|w-t|\le\delta$,
+use uniform continuity of $f$ inside and Gaussian tails outside. This step is
+missing from your derivation; the paper has it. Wording: ``the neighbourhood of
+the boundary'' should name the neighborhoods of $m$, $m-d$ and $m+d$ where R2 makes
+$f$ continuous and positive. The bandwidth band needs $\sigma_W<\infty$, which
+follows from R4.
+\end{enumerate}
+
+\subsubsection*{Page 3: consistency of $\widehat V_\rho$ and Slutsky}
+
+The structure is the same as S1.5: function-norm consistency, the three-term split
+and Slutsky. The notes concern the steps that carry the weight.
+
+\begin{enumerate}[label={[N\arabic*]},leftmargin=3.4em,start=47]
+\item \textbf{Random evaluation points.} Correct. Add ``with probability tending to
+one, $\hat h\in[h_-,h_+]$ and $\hat t\in I$'', which the first inequality needs.
+Since $f(t_0)>0$ (R2), $1/\widehat f\to_P1/f$ follows.
+
+\item \textbf{$\|\widehat H-H\|_{P,2}=o_p(1)$ is not derived on these pages.} This is
+the core of B5 and deserves its own paragraph. Write
+$\widehat H=H(\cdot\,;\hat\theta)$, where $\hat\theta$ collects every plug-in (references,
+densities, $A$, $B$, profile moments, $g$, $e$, coefficients) and
+$\hat\theta\to_P\theta_0$. For $z$ off a $P$-null set (the points $x\in\{m_X,m_X\pm d_X,T_X\}$
+and the same for $y$, null by R2 and R3), $\theta\mapsto H(z;\theta)$ is continuous at
+$\theta_0$. Near $\theta_0$ an envelope of the form $C(1+|x|+|y|)^2$ dominates, and
+it is square integrable under R4. Dominated convergence then gives
+$\int|H(z;\theta_n)-H(z;\theta_0)|^2\,dP(z)\to0$ for every deterministic
+$\theta_n\to\theta_0$, hence $\|\widehat H-H\|_{P,2}\to_P0$. This is S1.5's sentence
+``pointwise convergence outside null boundaries and domination by
+$F_{\mathrm{env}}$''.
+
+\item \textbf{Term \textcircled{\scriptsize 1} rests on R6.} Correct, and you name the
+reason the plain LLN fails: $\widehat H$ is chosen from the same sample. Say what GC
+delivers: $\sup_{\theta\in\Theta_0}|(P_n-P)H_\theta^2|\to_P0$ over a neighborhood
+$\Theta_0$, and $\widehat H^2$ is one member with probability tending to one. That the
+squared closure is GC with an integrable envelope is R6, verified in S1.3 (B3).
+Term \textcircled{\scriptsize 2} also needs $\|\widehat H\|_{P,2}=O_p(1)$, which follows from
+the triangle inequality. For $P_n\widehat H\to_P0$ give the reason as well: GC for the
+unsquared class plus $|P(\widehat H-H)|\le\|\widehat H-H\|_{P,2}$, as S1.5 states.
+
+\item \textbf{The cross term: correct, and say what it is for.} The bound matches
+the last paragraph of S1.5. It gives consistency of $\widehat\Gamma_{XY}$ and of the
+term $2\hat\gamma_X\hat\gamma_Y\widehat\Gamma_{XY}$ in the variance decomposition. It is not
+needed for $\widehat V_\rho$ itself, which the $\widehat H$ argument already covers.
+
+\item \textbf{Convergence in distribution.} ``$\sim N(0,1)$'' should be
+``$\rightsquigarrow N(0,1)$''. The step combines $\sqrt n(\widehat\rho_{\mathrm P}-\rho_{\mathrm P})
+\rightsquigarrow N(0,V_\rho)$ (A4 and the CLT), $\widehat V_\rho\to_PV_\rho>0$ (R3), the
+continuous mapping theorem for $\sqrt{\widehat V_\rho}$, and Slutsky. With this, B6 is
+complete.
+\end{enumerate}
+
+\subsubsection*{Code check of A3 and A5}
+
+Correct. I compared lines 652--686 and 959--1006 directly, and every line number
+and statement matches. The defaults are \texttt{density\_method="kde"} and
+\texttt{small\_sample\_correction="sample"} in the function signature, so the
+public entry point uses exactly (8) and the S1.5 bandwidth. The rows of your second
+table cover lines 959--1004, while its heading says 970--989; only the heading
+needs fixing in your notes. With $n=257$ odd, the fitted influences do not average
+to zero (N45), so your test also exercises the centering in line 995.
+
+\begin{enumerate}[label={[N\arabic*]},leftmargin=3.4em,start=52]
+\item \textbf{Why the code's form is natural.} The code applies the chain rule
+through $(N,v_a,v_b)$ instead of through the five moments. This also makes the
+covariance reading of N43 immediate:
+$\partial_{T_X}N=-\operatorname{Cov}\{\operatorname{sign}(X-T_X),b\}$ and $\partial_{T_X}v_a=-2\operatorname{Cov}\{\operatorname{sign}(X-T_X),a\}$, so
+\[
+\texttt{coefficient\_x}=-\operatorname{Cov}\{\operatorname{sign}(X-T_X),\,b-\beta a\}/D.
+\]
+Because \texttt{covariance\_tx} and \texttt{variance\_tx} contain A3's three
+derivatives, this check also completes the A3 code check.
+
+\item \textbf{Divisor options.} The default reproduces (8). The options
+\texttt{hc0} (divisor $n$) and \texttt{hc1} ($n/(n-p_{\mathrm{eff}})$) are not mentioned
+in the paper. All three are asymptotically equivalent, so nothing needs to change;
+if the paper ever reports results with a non-default option, it should say so.
+
+\item \textbf{KDE options agree with S1.5.} The default branch is the
+implemented KDE that S1.5 analyses. S1.5 also says that the analytic and
+cross-fit options need their own conditions and are not the default in the main
+studies, which matches the code. The evaluation order $(\hat m,\hat m+\hat d,\hat m-\hat d)$
+is the order used by the IF code of A1 (density\_upper $=\widehat f(\hat m+\hat d)$,
+density\_lower $=\widehat f(\hat m-\hat d)$), so the densities enter (4) in the right
+places.
+\end{enumerate}
+
+\subsubsection*{Conditions used}
+
+R1 (IID, for the CLT and LLN), R2 (densities continuous and positive near
+$m$, $m\pm d$), R3 (no atoms, $V_\rho>0$), R4 (finite $V_\rho$, the envelope and
+finite $\sigma_W$), R5 (consistent roots and density plug-ins, the latter proved for
+the Gaussian KDE in S1.5) and R6 (GC of the influence-function class and its
+squared closure).
+
+\subsubsection*{Comparison with Section 3.1, S1.4 and S1.5}
+
+Your derivation agrees with formula (8) and the plug-in description after it,
+with $\gamma_X$ in S1.4, and with S1.5: the KDE argument, the three-term split,
+the treatment of the empirical mean and the cross term. The paper contains the
+bias step (N46) and states the function-norm step (N48) that your pages leave
+open. One small style point in S1.5: two consecutive sentences begin with
+``Thus'' (``Thus subtracting the empirical mean \ldots\ Thus the sample variance
+\ldots''). It is recorded as optional item~4 in Section~\ref{sec:updates}.
+
+\subsubsection*{Status of A5}
+
+A5 is complete, including the code check, which also completes A3's. Pages 2--3
+cover the variance-consistency half of B5 and finish B6. With this, A1--A5 are
+verified by hand, numerically and against the code. The weak-null half of B5
+(S1.6, $2+\eta$ moments) goes with A6.
+
+\section{A6: the weak null and reduced-moment inference (Corollary 2)}\label{sec:A6}
+
+Target: the gradient at $\rho_{\mathrm P}=0$, the null influence function $H_0$
+and its reference weights (Section 3.2), $V_0=1$ at independence, and
+Corollary~2 with its proof in S1.6: the expansion under the reduced moments
+$E\{a^{2+\eta}+b^{2+\eta}+(ab)^{2+\eta}\}<\infty$ and the consistency of the
+unrestricted studentizer. Handwritten pages: A6 pp.~1--2. Page~2 is also the
+weak-null half of B5.
+
+\subsection{Transcription}
+
+\subsubsection*{Page 1}
+
+Denote that $N=\nu-\mu_a\mu_b$, $D=\sqrt{v_av_b}$, $\rho_{\mathrm P}=N/D$,
+$u_X=\IF_{T_X}(X)$, $u_Y=\IF_{T_Y}(Y)$; we have that
+$d\rho_{\mathrm P}=\dfrac{dN}{D}-\dfrac{\rho_{\mathrm P}}2\Bigl(\dfrac{dv_a}{v_a}+\dfrac{dv_b}{v_b}\Bigr)$.
+When $\rho_{\mathrm P}=0$, the second term equals to $0$, so the gradient of
+$\mu_a$, $\mu_b$ only keeps the contribution to the numerator, and the gradient of
+$q_a$, $q_b$ is $0$:
+\[
+\nabla\rho_{\mathrm P}\big|_{\rho_{\mathrm P}=0}=\frac1D(1,-\mu_b,-\mu_a,0,0)^\top\rn{N55}.
+\]
+Recall the formula (6):
+\[
+\IF_\nu=ab-\nu-e_Xu_X-e_Yu_Y,\qquad
+\IF_{\mu_a}=a-\mu_a-g_Xu_X,\qquad
+\IF_{\mu_b}=b-\mu_b-g_Yu_Y
+\]
+[the subscript of $g$ in the last line is overwritten], weight them by
+$1,-\mu_b,-\mu_a$, and get the term $(a-\mu_a)(b-\mu_b)-N$; since under the null
+hypothesis we have $N=0$, we have
+\[
+H_0(Z)=\frac{(a-\mu_a)(b-\mu_b)-(e_X-\mu_bg_X)u_X-(e_Y-\mu_ag_Y)u_Y}{D}.
+\]
+To check the two reference-point weights, we simply need to expand the definition
+of covariance, for example
+\[
+e_X-\mu_bg_X=E[b\operatorname{sign}(X-T_X)]-E(b)E(\operatorname{sign}(X-T_X))=\operatorname{Cov}[\operatorname{sign}(X-T_X),b],
+\]
+so the weak null hypothesis only provides $\operatorname{Cov}(a,b)=0$\rn{N56}.
+If $X$, $Y$ are independent, $b$ is independent with $\operatorname{sign}(X-T_X)$,
+so the weight of the first one is $0$, and the second is the same; so $a$, $b$ are
+independent, so we get
+\[
+V_0=E(H_0^2)=\frac{E[(a-\mu_a)^2(b-\mu_b)^2]}{v_av_b}=\frac{E[(a-\mu_a)^2]E[(b-\mu_b)^2]}{v_av_b}=1\rn{N57}.
+\]
+We assume that $E(a^{2+\eta}+b^{2+\eta}+(ab)^{2+\eta})<\infty$ for $\eta>0$; we should
+check the moment of $ab$ at the same time\rn{N58}. And we need $\sqrt n$ expansion
+for the denominator, and we have
+\[
+\sqrt n(\widehat N-N)=\frac1{\sqrt n}\sum_{i=1}^n\bigl(\IF_\nu-\mu_b\IF_{\mu_a}-\mu_a\IF_{\mu_b}\bigr)(Z_i)+o_p(1)\rn{N59}.
+\]
+Let $\Delta_X=\widehat T_X-T_X$, and we have $|\hat a_i-a_i|\le|\Delta_X|$;
+$\therefore$ we get $|P_n\hat a^2-P_na^2|\le2|\Delta_X|P_na+\Delta_X^2=o_p(1)$. We use
+the LLN for $a$ and $a^2$ to get $\hat v_a\to_Pv_a$, and $\widehat D\to_PD>0$, bounded
+by limited $E(a^2)$ and $E(b^2)$. Under the null, $N=0$, we know that
+$\widehat N=O_p(n^{-1/2})$;
+\[
+\therefore\ \text{we have}\quad
+\hat\rho_{\mathrm P}=\frac{\widehat N}{\widehat D}=\frac{\widehat N}{D}+\widehat N\Bigl(\frac1{\widehat D}-\frac1D\Bigr)
+=\frac{\widehat N}{D}+o_p(n^{-1/2}),
+\]
+and substitute back we get
+\[
+\sqrt n\,\hat\rho_{\mathrm P}=\frac1{\sqrt n}\sum_{i=1}^nH_0(Z_i)+o_p(1)\sim N(0,V_0)\rn{N60},
+\]
+where $EH_0=0$, since $N=0$ and $Eu_X=Eu_Y=0$.
+
+\subsubsection*{Page 2}
+
+For $\rho_{\mathrm P}=0$, but the sample usually has $\hat\rho_{\mathrm P}\ne0$, so we
+can get all terms with $\hat\rho_{\mathrm P}$ in (7) together, and get
+$\widehat{\IF}_{\rho,i}=\widehat H_i+\hat\rho_{\mathrm P}\widehat L_i$, and
+\[
+\widehat H_i=\frac{\widehat{\IF}_{\nu,i}-\hat\mu_b\widehat{\IF}_{\mu_a,i}-\hat\mu_a\widehat{\IF}_{\mu_b,i}}{\widehat D},\qquad
+\widehat L_i=\frac{\hat\mu_a}{\hat v_a}\widehat{\IF}_{\mu_a,i}+\frac{\hat\mu_b}{\hat v_b}\widehat{\IF}_{\mu_b,i}
+-\frac{\widehat{\IF}_{q_a,i}}{2\hat v_a}-\frac{\widehat{\IF}_{q_b,i}}{2\hat v_b}\rn{N61}.
+\]
+Replace it with the square-integrable reduced function class, we can get
+$P_n\widehat H\to_P0$ and $P_n\widehat H^2\to_PV_0$, and the sample variance for
+$\widehat H_i$ matches. We should first control the size of $\widehat L$, for example
+$\widehat{\IF}_{q_a,i}=\hat a_i^2-\hat q_a-2P_n(X-\widehat T_X)\hat u_{X,i}$, and we square
+to get the sample mean to get
+\[
+P_n\widehat L^2\le C_n\{1+P_n\hat a^4+P_n\hat b^4\},\qquad C_n=O_p(1)\rn{N62};
+\]
+for $E(a^4)=\infty$, we also have $a_i^4\le(\max_ja_j^2)a_i^2$,
+$\therefore\ \dfrac{P_na^4}{n}\le\dfrac{\max_ia_i^2}{n}P_na^2$. We know that by LLN the
+second term in RHS is $O_p(1)$; $\therefore$ for the fixed $\varepsilon>0$, the first
+term satisfies:
+\[
+P\bigl(\max_ia_i^2>n\varepsilon\bigr)\le nP(a^2>n\varepsilon)\le\frac{E(a^2\ind\{a^2>n\varepsilon\})}{\varepsilon}\to0,
+\]
+$\therefore$ we have $P_na^4/n=o_p(1)$, and since $\sqrt n\hat\rho_{\mathrm P}=O_p(1)$, we
+have $\hat\rho_{\mathrm P}^2P_na^4=n\hat\rho_{\mathrm P}^2\,(P_na^4/n)=o_p(1)$\rn{N63}.
+For the fitting distance, from $\hat a_i\le a_i+|\Delta_X|$ and
+$(u+v)^4\le8(u^4+v^4)$, we get $P_n\hat a^4\le8P_na^4+8|\Delta_X|^4$; by multiplying
+$\hat\rho_{\mathrm P}^2$, both term go to $0$, and the same for $\hat b$. So when we
+substitute back the upper bound of $\widehat L$, we prove that
+$\hat\rho_{\mathrm P}^2P_n\widehat L^2=o_p(1)$\rn{N64}. From Cauchy--Schwarz, we get
+\[
+|\hat\rho_{\mathrm P}P_n(\widehat H^c\widehat L^c)|\le
+\underbrace{\|\widehat H^c\|_{P_n,2}}_{O_p(1)}\,
+\underbrace{\|\hat\rho_{\mathrm P}\widehat L^c\|_{P_n,2}}_{o_p(1)}=o_p(1);
+\]
+$\therefore$ the difference between the full variance and the reduced variance is
+$o_p(1)$\rn{N65}.
+
+\subsection{Review}
+
+\subsubsection*{Is the weak-null result correct?}
+
+Yes. The gradient at the null, $H_0$, the covariance form of the weights, $V_0=1$
+at independence, the reduced-moment expansion and the decomposition
+$\widehat{\IF}_\rho=\widehat H+\hat\rho_{\mathrm P}\widehat L$ with its bounds all agree with
+Section~3.2, Corollary~2 and S1.6. Three numerical checks, each with an
+independent implementation of the unrestricted estimator (8) and 4000
+replications per $n$:
+
+\begin{itemize}[leftmargin=2em]
+\item \textbf{A dependent weak null with a nonzero weight.} Let $X\sim\mathrm{Exp}(1)$,
+$U\sim\mathrm{Unif}(0,1)$ independent of $X$, and $Y=\operatorname{sign}(X-\ln2)\,U$, so
+$Y\sim\mathrm{Unif}(-1,1)$. Then $b=U$ is independent of $X$ and $\rho_{\mathrm P}=0$
+exactly, yet $X$ and $Y$ are dependent through the sign of $Y$. Here
+$\operatorname{Cov}\{\operatorname{sign}(X-T_X),b\}=0$ but
+$\operatorname{Cov}\{\operatorname{sign}(Y-T_Y),a\}=\operatorname{Cov}\{\operatorname{sign}(X-\ln2),|X-T_X|\}=0.1759$
+($T_X=0.8336$). The direct part has variance $1.000$, while the reference weight
+lifts $V_0$ to $1.117$ (simulation SE $0.003$).
+\item \textbf{Independent $t_3$ margins}, the scope example of S1.6: reduced moments
+hold, fourth moments are infinite, and $V_0=1$.
+\end{itemize}
+
+\begin{center}
+\small
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Law & $n$ & $n\operatorname{Var}(\hat\rho_{\mathrm P})$ & Median $\widehat V_\rho$ &
+Unrestricted (8) & Direct only & $V=1$\\
+\midrule
+Sign-coupled & 500  & 1.125 & 1.106 & 0.054 & 0.076 & 0.063\\
+($V_0=1.117$) & 2000 & 1.119 & 1.110 & 0.053 & 0.066 & 0.066\\
+              & 8000 & 1.138 & 1.118 & 0.050 & 0.064 & 0.063\\
+\midrule
+$t_3$ independent & 500  & 1.016 & 0.692 & 0.092 & 0.092 & 0.042\\
+($V_0=1$)         & 2000 & 1.027 & 0.778 & 0.067 & 0.067 & 0.047\\
+                  & 8000 & 1.169 & 0.833 & 0.060 & 0.060 & 0.042\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The last three columns are rejection rates of nominal 5\% two-sided tests of
+$\rho_{\mathrm P}=0$ (simulation SE about $0.0035$). In the sign-coupled law the
+unrestricted test holds its level, while dropping the reference terms or using the
+Pearson null variance $1$ over-rejects, because both miss the reference
+contribution to $V_0$. Under $t_3$ the reference weights vanish, so the
+unrestricted and direct-only tests are asymptotically equivalent. In finite
+samples the estimated weights are $O_p(n^{-1/2})$ rather than zero, and the
+simulated rejection rates agree to the precision displayed (they differ by at
+most one rejection in 4000). Both approach the nominal level
+slowly as the median of $\widehat V_\rho$ climbs towards $1$. This is consistency
+without a rate, as Corollary~2 claims when fourth moments are infinite.
+
+\subsubsection*{Page 1: $H_0$, its weights, and the expansion}
+
+\begin{enumerate}[label={[N\arabic*]},leftmargin=3.4em,start=55]
+\item \textbf{Consistent with A4 and A5.} The reduced gradient is the one
+predicted in N36. It also matches A5: at $\rho_{\mathrm P}=0$ the direct term of N42
+becomes $z_az_b$ and $\gamma_X$ becomes $-\operatorname{Cov}\{\operatorname{sign}(X-T_X),b\}/D$
+(N43), so $H_0$ is exactly $\IF_\rho$ of A5 evaluated at the null. The subscript of
+$g$ in $\IF_{\mu_b}$ is overwritten in the notebook; it must be $g_Y$, which your
+final $H_0$ uses.
+
+\item \textbf{What the weak null does and does not fix.} Say it this way: the
+weak null fixes $\operatorname{Cov}(a,b)=0$ but says nothing about
+$\operatorname{Cov}\{\operatorname{sign}(X-T_X),b\}$ or $\operatorname{Cov}\{\operatorname{sign}(Y-T_Y),a\}$,
+so the reference weights need not vanish. The sign-coupled law above is a
+concrete case and a useful example for your notes: the radii are independent, one
+weight is zero and the other is $0.1759$. It illustrates the paper's sentence that
+the weights vanish ``at independence and at some symmetric dependent nulls, but
+not in general''.
+
+\item \textbf{Independence: correct; why $V_0=1$ is special.} State the reason for
+$a\perp b$: $T_X$ and $T_Y$ are population constants, so $a$ is a function of $X$
+alone and $b$ of $Y$ alone. $V_0=1$ is the classical Pearson null variance. Under a
+dependent weak null $V_0\ne1$ in general, either because
+$E\{(a-\mu_a)^2(b-\mu_b)^2\}\ne v_av_b$ or because of the reference weights (in the
+sign-coupled law the first factorizes and the second raises $V_0$ to $1.117$).
+This is why the corollary uses the unrestricted studentizer and not the value $1$.
+
+\item \textbf{Why $(ab)^{2+\eta}$ is listed separately.} Under dependence,
+$E a^{2+\eta}<\infty$ and $Eb^{2+\eta}<\infty$ do not imply $E(ab)^{2+\eta}<\infty$, so the
+corollary lists it; under independence it follows. The CLT for
+$(a-\mu_a)(b-\mu_b)$ needs $E(ab)^2<\infty$; the extra $\eta$ serves the class and
+variance arguments. The conditions allow $Ea^4=\infty$, as for $t_3$.
+
+\item \textbf{Numerator, not denominator, and what justifies it.} The expansion
+is for the numerator $\widehat N$. Three ingredients: (i) A3's expansion restricted to
+$(\nu,\mu_a,\mu_b)$, whose Taylor remainder needs only first moments and no atoms
+(N29--N31); (ii) the product
+$\hat\mu_a\hat\mu_b-\mu_a\mu_b=\mu_b(\hat\mu_a-\mu_a)+\mu_a(\hat\mu_b-\mu_b)+(\hat\mu_a-\mu_a)(\hat\mu_b-\mu_b)$,
+whose last term is $O_p(n^{-1})$; (iii) the class argument of S1.3 applied to the
+three-moment functions, with envelope $C(1+a+b+ab)\in L_2(P)$ under the reduced
+moments. No squared-radius class is needed. This is the first paragraph of S1.6.
+
+\item \textbf{The last steps.} $\widehat N(1/\widehat D-1/D)=O_p(n^{-1/2})\,o_p(1)$, which is
+your $o_p(n^{-1/2})$. ``$\sim N(0,V_0)$'' should be ``$\rightsquigarrow N(0,V_0)$''. The
+reason for $EH_0=0$ is complete, including the reference part (compare N44).
+$0<V_0<\infty$ is the condition that replaces $V_\rho>0$ in Corollary~2.
+\end{enumerate}
+
+\subsubsection*{Page 2: the unrestricted studentizer}
+
+The argument is the one in S1.6, step by step, and it is correct. The notes concern
+how it is closed.
+
+\begin{enumerate}[label={[N\arabic*]},leftmargin=3.4em,start=61]
+\item \textbf{Decomposition and the reduced class.} The split is (7) with the
+$\hat\rho_{\mathrm P}$ terms grouped, and the $\widehat{\IF}$'s are plug-in moment
+influences including the reference terms, as your $\widehat{\IF}_{q_a,i}$ shows. ``Replace
+it with the square-integrable reduced function class'' means: rerun the A5
+argument (N48, N49) with the smaller class, whose envelope $C(1+a+b+ab)$ and its
+square are integrable under the reduced moments, and take R5 under these moments
+from S1.8. Cite both.
+
+\item \textbf{The bound covers all of $\widehat L$.} Your example is the quadratic
+term, but the bound must also cover the linear terms $\widehat{\IF}_{\mu_a}$,
+$\widehat{\IF}_{\mu_b}$ and all reference terms, as S1.6 stresses. It does, because the
+reference influences are bounded on the localized event with coefficients
+$O_p(1)$, and $\hat a^2\le1+\hat a^4$. One sentence saying so is enough.
+
+\item \textbf{The maximum argument is right.} The step
+$nP(a^2>n\varepsilon)\le E\{a^2\ind(a^2>n\varepsilon)\}/\varepsilon\to0$ is Markov's
+inequality on the event plus dominated convergence with $Ea^2<\infty$. Only second
+moments are used, and no independence between $\max_ia_i^2$, $P_na^2$ and
+$\hat\rho_{\mathrm P}$ is needed.
+
+\item \textbf{Why the argument must stay with $P_n$.} Every norm on this page is
+empirical, and that is essential. When $Ea^4=\infty$, the population norm of
+$\hat\rho_{\mathrm P}\widehat L$ can be infinite: S1.6's $t_3$ example shows that a fresh
+$x$ enters $\widehat L$ quadratically. The result is empirical-norm consistency of the
+studentizer, not population $L_2$ consistency of the unrestricted influence
+function. Add one sentence to your notes making this distinction, since it is the
+point of the corollary. The bound $(u+v)^4\le8(u^4+v^4)$ follows from convexity
+of $u\mapsto u^4$.
+
+\item \textbf{Write the closing expansion.} With centered values,
+\[
+\widehat V_\rho=\frac n{n-1}\bigl\{P_n(\widehat H^c)^2+2\hat\rho_{\mathrm P}P_n(\widehat H^c\widehat L^c)
++\hat\rho_{\mathrm P}^2P_n(\widehat L^c)^2\bigr\}.
+\]
+The middle term is your Cauchy--Schwarz bound. The last term is $o_p(1)$ because
+centering cannot increase the norm, $P_n(\widehat L^c)^2\le P_n\widehat L^2$. Hence
+$\widehat V_\rho\to_PV_0$, and Slutsky with page~1 gives
+$\sqrt n\hat\rho_{\mathrm P}/\widehat V_\rho^{1/2}\rightsquigarrow N(0,1)$. Add these two lines
+to finish the corollary.
+\end{enumerate}
+
+\subsubsection*{Conditions used}
+
+R1--R3, with $0<V_0<\infty$ replacing $V_\rho>0$; the reduced moments in place of R4;
+R5 obtained under the reduced moments as in S1.8; and the S1.3 class argument for
+the three-moment functions.
+
+\subsubsection*{Comparison with Section 3.2 and S1.6}
+
+Your derivation agrees with Section~3.2 (gradient at the null, $H_0$, the weights
+as covariances, $V_0=1$ at independence), with Corollary~2, and with S1.6 (the
+$\Delta_X$ bound, the decomposition $\widehat H+\hat\rho_{\mathrm P}\widehat L$, the bound on
+$P_n\widehat L^2$, the maximum argument, the fitted radii and the weighted cross term).
+Nothing is missing from the paper. One optional structural point: S1.6, titled
+``Reduced moments and proof of Corollary~2'', opens with the secondary cross-moment
+$C$ of Supplement S3.1 before turning to $\rho_{\mathrm P}$. Moving the $C$ paragraph to
+the end would let the section open with the proof it is named after. It is
+recorded as optional item~5 in Section~\ref{sec:updates}.
+
+\subsubsection*{Status of A6}
+
+A6 is correct, and page~2 completes the weak-null half of B5. With A5's pages, B5
+is done apart from the class claims it borrows from S1.3 (B3). There is no separate
+null code: the test statistic in \texttt{src/cdelta.py} (line 1008, default
+\texttt{null\_value=0.0} in line 842) divides by the same unrestricted standard
+error checked in A5. A one-line look at those two lines would confirm this.
+
+\section{A7: the shared-sign example (Proposition~1, formulas (9)--(11))}\label{sec:A7}
+
+Target: Proposition~1 (unique median and Huber reference zero, raw MAD one,
+$\rho_{\mathrm P}=0$ with dependent $X,Y$, $f(0)=0$, $\sqrt n|\hat m|\to\infty$, Huber slope
+$-A/k$), the sample-mean moments (10) and the no-crossing identity (11)
+(Section~4, S1.9). It also closes the $f(m)=0$ link left open in A1.
+Handwritten pages: A7 pp.~1--2, plus a proposed text change sent with them.
+
+\subsection{Transcription}
+
+\subsubsection*{Page 1}
+
+Let $X=SR_X$, $Y=SR_Y$, $R_X=e^{\tau G_1}$, $R_Y=e^{\tau G_2}$ $\to$ formula (9), where
+$G_1$, $G_2$ are independent standard normal, $P(S=1)=P(S=-1)=\tfrac12$, and
+$S\perp R_X$, $S\perp R_Y$\rn{N66}. Denote $F_R$ the CDF of radius; for $r>0$, we have
+\[
+F_R(r)=P(e^{\tau G}\le r)=\Phi\Bigl(\frac{\log r}{\tau}\Bigr).
+\]
+We can decompose the $X$ by its symbol:
+\[
+F_X(x)=\begin{cases}\tfrac12[1-F_R(-x)], & x<0,\\ \tfrac12, & x=0,\\ \tfrac12+\tfrac12F_R(x), & x>0;\end{cases}
+\]
+$\therefore$ the CDF at the right of $0$ strictly greater than $\tfrac12$, the CDF at
+the left strictly less than $\tfrac12$, and the only median is $m=0$. Since
+$F_R(1)=\Phi(0)=\tfrac12$, we have $d=\operatorname{Med}|X-m|=\operatorname{Med}(R_X)=1$, $s=kd=k$.
+The reference point of Huber has $X$ that is symmetric by $0$, and $\psi_c$ is odd
+function, so we get $E(\psi_c(X/k))=0$; $\therefore$ $T=0$ is a root. Since the two
+reference points are $0$, we have $a=|X|=R_X$, $b=|Y|=R_Y$, and since two radius
+are generated by independent $G_1$ and $G_2$, $\therefore$
+$\rho_{\mathrm P}=\operatorname{Corr}(R_X,R_Y)=0$, and we get $P(X>0,Y>0)=P(S=1)=\tfrac12$,
+$P(X>0)P(Y>0)=\tfrac14$.
+
+Then we find the derivative of the CDF: when $x\ne0$, we have
+\[
+f_X(x)=\frac1{2\tau|x|}\,\varphi\Bigl(\frac{\log|x|}{\tau}\Bigr);
+\]
+let $u=-\log|x|$; when $x\to0$, $u\to\infty$, $\therefore\ \exp(u-\tfrac{u^2}{2\tau^2})\to0$;
+$\therefore$ the continuous density satisfies $f_X(0)=0$, and the two endpoints for
+MAD satisfy $f_X(\pm1)=\dfrac1{2\tau\sqrt{2\pi}}>0$\rn{N67}.
+
+Let's denote $N_+=\#\{i:S_i=1\}$; we know that the even number of sample has two
+median observation at the same side, so by averaging them, we have
+$|\hat m|\ge\min_iR_{X,i}$. For any fix $L>0$, we have
+\[
+P(\sqrt n|\hat m|\le L)\le P(N_+=\tfrac n2)+nF_R\Bigl(\frac L{\sqrt n}\Bigr).
+\]
+When $n$ is even, the probability of the central binomial is
+$\binom{n}{n/2}2^{-n}=O(n^{-1/2})$, and at least one has radius, so by $F_R$, we
+have
+\[
+nF_R\Bigl(\frac L{\sqrt n}\Bigr)=n\,\Phi\Bigl(\frac{-\tfrac12\log n+\log L}{\tau}\Bigr)\to0,
+\]
+and we get $\sqrt n|\hat m|\to_P\infty$\rn{N68}, which proves that it will approach to
+$0$, but slower than what the scale of $\sqrt n$ requires.
+
+\subsubsection*{Page 2}
+
+Under the condition that the overall root $T=0$, fixed scale $s=k$, we have
+\[
+A=P(|X|<ck)=P(R_X<ck)=\Phi\Bigl(\frac{\log(ck)}{\tau}\Bigr),\qquad
+\partial_TE\Bigl[\psi_c\Bigl(\frac{X-T}{k}\Bigr)\Bigr]_{T=0}=-\frac Ak<0;
+\]
+let $c=1.345$, $k=1.4826$, $\tau=0.1$; the result matches\rn{N69}.
+
+We know that the standard normal has the moment generating function
+$E(e^{tG})=e^{t^2/2}$; $\therefore$ $E(R_X)=e^{\tau^2/2}$, $E(R_X^2)=e^{2\tau^2}$. Since
+$ES=0$, $S^2=1$ and two radius are independent, we have $E(X)=E(Y)=0$,
+$E(XY)=E(R_XR_Y)=e^{\tau^2}$, $E(X^2)=E(Y^2)=e^{2\tau^2}$. Now expand $E(\bar X\bar Y)$:
+for $i\ne j$, $E(X_iY_j)=0$, and we have
+\[
+E(\bar X\bar Y)=\frac1{n^2}\sum_iE(X_iY_i)=\frac{e^{\tau^2}}n;
+\]
+using the same method to expand the squares, we get
+\[
+E(\bar X^2)=E(\bar Y^2)=\frac{e^{2\tau^2}}n,\qquad
+\operatorname{Corr}(\bar X,\bar Y)=\frac{e^{\tau^2}/n}{e^{2\tau^2}/n}=e^{-\tau^2}\quad\longrightarrow\quad\text{formula (10)};
+\]
+formula (10) is an unconditional moment equation for the sample mean\rn{N70}.
+
+\textbf{Proof of formula (11):} we assume an event that
+$\mathcal N=\{|\widehat T_X|\le\min_iR_{X,i},\ |\widehat T_Y|\le\min_iR_{Y,i}\}$. For every
+$i$, we have $R_{X,i}-S_i\widehat T_X\ge R_{X,i}-|\widehat T_X|\ge0$;
+$\therefore$ we can get
+\[
+\hat a_i=|S_iR_{X,i}-\widehat T_X|=|R_{X,i}-S_i\widehat T_X|=R_{X,i}-S_i\widehat T_X,
+\]
+and thus $\hat b_i=R_{Y,i}-S_i\widehat T_Y$; by the bilinear property, we get:
+\[
+\begin{aligned}
+\operatorname{Cov}_n(\hat a,\hat b)={}&\operatorname{Cov}_n(R_X,R_Y)-\widehat T_X\operatorname{Cov}_n(S,R_Y)\\
+&-\widehat T_Y\operatorname{Cov}_n(R_X,S)+\widehat T_X\widehat T_Y\operatorname{Var}_n(S)\quad\longrightarrow\quad\text{formula (11)}.
+\end{aligned}
+\]
+By expanding a marginal empirical variance, we can get:
+$\operatorname{Var}_n(\hat a)=\operatorname{Var}_n(R_X)-2\widehat T_X\operatorname{Cov}_n(R_X,S)+\widehat T_X^2\operatorname{Var}_n(S)$.
+In formula (11) we have $\widehat T_X\widehat T_Y\operatorname{Var}_n(S)$: when the two
+reference points of fitting move to the same direction, this term is
+non-negative, because both distance vectors incorporate changes determined by the
+same set of signs. Assume the original $R_X$ and $R_Y$ are independent overall,
+the covariance of fitting distance of the sample can increase in this
+situation\rn{N71}.
+
+\subsubsection*{Proposed text change (sent with the pages, translated)}
+
+I think one sentence in the main text can be made more precise. $\mathcal N$ is a
+sufficient condition for no sign change; outside $\mathcal N$ a residual may change
+sign. For example, with $X=(-0.5,2)$ and $\widehat T_X=0.75$,
+$|\widehat T_X|>\min_i|X_i|$, but the two residuals are still negative and positive
+respectively. In the text, ``Outside $\mathcal N$ some residual changes sign'' could
+change ``changes'' to ``may change''. Formula (11) already holds exactly on the
+given $\mathcal N$\rn{N72}.
+
+\subsubsection*{Code check: model (9) generator (translated)}
+
+The code check passes. Lines 39--46 of \texttt{generate\_sign\_link\_profile\_null}
+agree with the three requirements of formula (9) item by item.
+
+\begin{center}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{10.2cm}@{}}
+\toprule
+Item & Code\\
+\midrule
+One sign shared by each pair & Line 43 draws \texttt{signs} of length $n$ with equal probabilities. Line 46 multiplies the same \texttt{signs[i]} onto the radii of $X_i$ and $Y_i$.\\
+$G_1$ and $G_2$ independent & Lines 44 and 45 each call \texttt{rng.normal(size=n)} once, taking two independent sets of standard normal draws from the same random stream.\\
+Radii $\exp(\tau G)$ & \texttt{radial\_log\_sd} is $\tau$. Each set of normal draws is multiplied by it and then passed to \texttt{np.exp}.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+With a fixed seed I recomputed 640 pairs for each of $\tau=0.10$ and $0.40$. In both
+outputs the signs equal the reconstructed $S_i$ pointwise, and the absolute values
+equal the respective $\exp(\tau G_i)$ pointwise\rn{N73}. A further numerical check with
+200\,000 pairs: the sign match rate is 100\%, the sample correlation of the radii
+is $0.00043$, and the sample correlation of the raw $X,Y$ is $0.85183$, close to the
+theoretical value $e^{-\tau^2}=0.85214$ at $\tau=0.40$.
+
+\subsection{Review}
+
+\subsubsection*{Are Proposition 1, (10) and (11) correct?}
+
+Yes. Every claim of Proposition~1, the three moments in (10) and the identity (11)
+agree with your derivation and with Section~4 and S1.9. Checks at $\tau=0.1$ unless
+stated:
+
+\begin{itemize}[leftmargin=2em]
+\item \textbf{Proposition.} $1-A=2.57\times10^{-12}$ (the paper says
+$<10^{-11}$), slope $-A/k=-0.674491$, equal to $-1/k$ to eleven digits, and
+$f_X(\pm1)=1.9947$.
+\item \textbf{Formula (10)} ($n=80$, $200\,000$ replications): $nE(\bar X\bar Y)=1.0128$
+(target $e^{\tau^2}=1.0101$), $nE(\bar X^2)=1.0223$ (target $1.0202$) and
+$\operatorname{Corr}(\bar X,\bar Y)=0.99008$ (target $e^{-\tau^2}=0.99005$).
+\item \textbf{Median rate.} The probability $P(\sqrt n|\hat m|\le5)$ equals the
+exact-balance term of your bound, while the typical size of $\sqrt n|\hat m|$ grows like
+$\sqrt n$:
+\end{itemize}
+
+\begin{center}
+\small
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+$n$ & Median of $\sqrt n|\hat m|$ & $P(\sqrt n|\hat m|\le5)$ & $\binom{n}{n/2}2^{-n}$\\
+\midrule
+100    & 8.60   & 0.0840 & 0.0796\\
+1000   & 25.80  & 0.0248 & 0.0252\\
+10000  & 78.06  & 0.0085 & 0.0080\\
+100000 & 237.48 & 0.0025 & 0.0025\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{itemize}[leftmargin=2em]
+\item \textbf{Formula (11)}, 5000 samples of $n=80$ per row, with the fixed-scale Huber
+fit and with the full chain (median, MAD, Huber). Here $\mathcal G$ is the event that
+no residual has the sign opposite to $S_i$ in either margin (see N72):
+\end{itemize}
+
+\begin{center}
+\small
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+$\tau$ & Fit & $\mathcal N$ & $\mathcal G\setminus\mathcal N$ & Outside $\mathcal G$ & Max error on $\mathcal G$ & Fails outside $\mathcal G$\\
+\midrule
+0.1 & fixed scale & 1.000 & 0.000 & 0.000 & $1.0\times10^{-15}$ & --\\
+0.1 & full chain  & 0.935 & 0.016 & 0.049 & $9.0\times10^{-16}$ & 100\%\\
+1.0 & fixed scale & 0.179 & 0.105 & 0.716 & $3.6\times10^{-15}$ & 100\%\\
+1.0 & full chain  & 0.191 & 0.104 & 0.705 & $3.3\times10^{-15}$ & 100\%\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The identity holds to rounding on all of $\mathcal G$, including the samples outside
+$\mathcal N$, and fails in every sample where a residual changes sign.
+
+\subsubsection*{Page 1: the population claims and the median rate}
+
+\begin{enumerate}[label={[N\arabic*]},leftmargin=3.4em,start=66]
+\item \textbf{Model statement and uniqueness of the Huber root.} The paper
+assumes $S$ independent of $(G_1,G_2)$ jointly; ``$S\perp R_X$, $S\perp R_Y$'' is
+weaker. The calculations here only need the pairwise statements and
+$G_1\perp G_2$, but write the model as the paper does. ``$T=0$ is a root'' should
+become ``the unique root'': the radius law has full support on $(0,\infty)$, so
+every clipping interval has positive probability, the population score is
+strictly decreasing, and the root is unique (S1.9, and R3). The proposition claims
+uniqueness, so this line is needed. The step $d=\operatorname{Med}(R_X)=1$ is right
+because $|X-0|=R_X$.
+
+\item \textbf{$f(0)=0$, and the link to A1.} Correct. More precisely,
+$F_X(x)-\tfrac12=\tfrac12\operatorname{sign}(x)F_R(|x|)$ and $F_R(x)/x\to0$, so $F_X$ is
+differentiable at $0$ with derivative $0$. This closes the item left open in A1.
+A1 step~5 inverted $J_{A1}$, whose determinant is $f_0Q$; with $f_0=0$ the matrix is
+singular and formula (3) gives $\pm1/(2f_0)=\pm\infty$. The contamination
+equation shows what happens instead. For a point $w>0$,
+$(1-\varepsilon)\{\tfrac12+\tfrac12F_R(m_\varepsilon)\}=\tfrac12$ gives
+$m_\varepsilon=\exp\{\tau\Phi^{-1}(\varepsilon/(1-\varepsilon))\}$:
+
+\begin{center}
+\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+$\varepsilon$ & $10^{-2}$ & $10^{-4}$ & $10^{-6}$ & $10^{-8}$ & $10^{-10}$\\
+\midrule
+$m_\varepsilon$ & 0.7927 & 0.6894 & 0.6217 & 0.5705 & 0.5293\\
+$m_\varepsilon/\varepsilon$ & $7.9\times10^{1}$ & $6.9\times10^{3}$ & $6.2\times10^{5}$ & $5.7\times10^{7}$ & $5.3\times10^{9}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The median functional is continuous ($m_\varepsilon\to0$, extremely slowly) but has no
+finite influence function ($m_\varepsilon/\varepsilon\to\infty$). This is the population
+counterpart of $\sqrt n|\hat m|\to\infty$ and of the paper's remark that R2 fails.
+
+\item \textbf{The median bound: three lines to add.} (i) Odd $n$: the signs are
+never balanced and the median is a single observation in the majority cluster,
+so the balance term is zero, as S1.9 says. For even $n$, ``two median observations
+at the same side'' needs $N_+\ne n/2$. (ii) The bound is a union bound:
+$P(\sqrt n|\hat m|\le L)\le P(N_+=n/2)+P(\min_iR_{X,i}\le L/\sqrt n)$, and
+$P(\min_iR_{X,i}\le r)\le nF_R(r)$. (iii) The Gaussian tail step: with
+$t_n=(\tfrac12\log n-\log L)/\tau$, $nF_R(L/\sqrt n)=n\Phi(-t_n)\le n\,e^{-t_n^2/2}
+=\exp\{\log n-(\log n)^2/(8\tau^2)+O(\log n)\}\to0$. This is where ``far more slowly
+than $n^{-1/2}$'' comes from. Also add one line for consistency of $\hat m$: the
+median is unique and $F_X$ crosses $\tfrac12$ strictly at $0$.
+$\binom{n}{n/2}2^{-n}\sim(2/\pi n)^{1/2}$, matching the table above.
+\end{enumerate}
+
+\subsubsection*{Page 2: slope, (10) and (11)}
+
+\begin{enumerate}[label={[N\arabic*]},leftmargin=3.4em,start=69]
+\item \textbf{Say what ``matches'' means.} Record the numbers:
+$1-A=2.6\times10^{-12}$ and slope $-0.674491$, which is $-1/k$ to eleven digits. The
+point of the proposition is that the Huber step is regular (slope far from zero)
+while the median step is not, so the failure comes from R2 alone.
+
+\item \textbf{(10) and the fixed-scale root.} The moments are right, and (10) is
+indeed unconditional. Add the link that makes it relevant: with the scale fixed at
+$k$, the Huber root equals $\bar X$ whenever every residual lies in the linear region.
+At $\tau=0.1$, $|X_i-T|\le R_{X,i}+|T|$ while $ck=1.994$, and $P(R_X>1.99)$ is
+negligible, so the linear region typically contains every residual and $\bar X$,
+$\bar Y$ are the reference errors themselves.
+
+\item \textbf{(11): correct; connect the last term to its size.} The proof is the
+paper's. Your sign interpretation of $\widehat T_X\widehat T_Y\operatorname{Var}_n(S)$ is
+right, and its size completes the story: in the fixed-scale fit
+$\widehat T_X\approx\widehat T_Y\approx\bar S$ (both radii are close to one) and
+$\operatorname{Var}_n(S)=1-\bar S^2$, so the term is about $\bar S^2=O_p(n^{-1})$. It
+competes with $\operatorname{Var}_n(R_X)$, which is of order $\tau^2$, and this gives the
+paper's heuristic $\bar S^2/(\tau^2+\bar S^2)$ for the fitted correlation.
+
+\item \textbf{The proposed change is correct; adopt it.} The event on which no
+residual changes sign is exactly
+\[
+\mathcal G=\Bigl\{\max_{i:S_i=-1}X_i\le\widehat T_X\le\min_{i:S_i=+1}X_i\Bigr\}\cap
+\Bigl\{\max_{i:S_i=-1}Y_i\le\widehat T_Y\le\min_{i:S_i=+1}Y_i\Bigr\},
+\]
+the event that each fitted reference lies in the gap between the negative and
+positive observations of its margin. On $\mathcal G$ every pointwise linearization
+$\hat a_i=R_{X,i}-S_i\widehat T_X$ and $\hat b_i=R_{Y,i}-S_i\widehat T_Y$ holds, and these
+give (11), so $\mathcal G$ is a sufficient condition for (11). Necessity is not
+shown here and is not needed: in the table above (11) failed in every sample
+outside $\mathcal G$, which is consistent with, but does not prove, that a
+crossing breaks the identity. A residual flips exactly when
+$|\widehat T_X|>R_{X,j}$ for some $j$ with $S_j$ of the same sign as $\widehat T_X$. The
+event $\mathcal N$ is the symmetric part of $\mathcal G$: it requires
+$|\widehat T_X|\le\min_iR_{X,i}$ on both sides of zero. So $\mathcal N\subset\mathcal G$,
+$\mathcal N$ is sufficient but not necessary for no sign change and for (11), and your example (residuals $-1.25$
+and $1.25$) lies in $\mathcal G\setminus\mathcal N$. The table above shows that this is
+not a corner case: $1.6\%$ of full-chain samples at $\tau=0.1$ and about $10\%$ at
+$\tau=1$ lie in $\mathcal G\setminus\mathcal N$, where (11) still holds exactly. The
+present sentence ``Outside $\mathcal N$ some residual changes sign, and the identity
+need not hold'' is therefore too strong. The minimal edit is yours:
+\begin{quote}
+Outside $\mathcal N$ some residual may change sign, and the identity need not hold.
+\end{quote}
+If you want the sentence to say why, an optional longer form is: ``$\mathcal N$ is
+sufficient but not necessary: the identity holds whenever each fitted reference
+lies in the gap between the negative and positive observations of its margin.
+When a residual changes sign, it need not hold.'' The paper's earlier sentence
+``On $\mathcal N$, each fitted reference lies in the gap \ldots'' is correct as it
+stands. It is recorded as item~6 in Section~\ref{sec:updates}.
+\end{enumerate}
+
+\subsubsection*{Code check}
+
+Correct; lines 39--46 read exactly as you describe.
+
+\begin{enumerate}[label={[N\arabic*]},leftmargin=3.4em,start=73]
+\item \textbf{What the check also confirms.} The three arrays are separate draws
+from one generator, so $S$ is independent of $(G_1,G_2)$ jointly, the form of the
+model that N66 asks the notes to state. The correlation of a single pair,
+$E(XY)/E(X^2)=e^{\tau^2}/e^{2\tau^2}=e^{-\tau^2}$, is the same as the correlation of
+the means in (10), so your $0.85183$ also checks the third entry of (10) at
+$\tau=0.40$. Both sampling errors are of the expected size: about
+$1/\sqrt n=0.0022$ for the radius correlation ($0.00043$) and about
+$(1-\rho^2)/\sqrt n=0.0006$ for the raw correlation (difference $0.0003$).
+\end{enumerate}
+
+\subsubsection*{Conditions used}
+
+None of R1--R6 is assumed: the example is built to show what happens when R2 fails.
+The calculations use the model (9), the normal moment generating function, and
+for (11) only the deterministic event $\mathcal N$ (or $\mathcal G$).
+
+\subsubsection*{Comparison with Section 4 and S1.9}
+
+Your derivation agrees with Proposition~1, its proof in S1.9, formula (10) and
+the identity (11), including the variance expansion of $\operatorname{Var}_n(\hat a)$.
+S1.9 contains the uniqueness of the Huber root (N66) and the odd-$n$ case of the
+median bound (N68), which your pages leave out. Your proposed wording change is
+the one text change from A7.
+
+\subsubsection*{Status of A7}
+
+A7 is complete, including the check of the model (9) generator, and with N67 the
+$f(m)=0$ link from A1 is closed. The A layer (A1--A7) is complete: by hand,
+numerically and against the code.
+
+\section{B1: Bahadur expansions of the median and the MAD (S1.1)}\label{sec:B1}
+
+Target: consistency of the midpoint median and raw MAD, the $O(n^{-1})$
+score residual under the midpoint convention, the root-$n$ rate and the two
+linear representations of S1.1, and whether R2 covers the conditions of the weak
+Bahadur result of Mazumder and Serfling (2009). Handwritten pages: B1 pp.~1--2,
+plus a comparison with that paper sent with them.
+
+\subsection{Transcription}
+
+\subsubsection*{Page 1}
+
+\textbf{S1.1:} first only consider one marginal $W$; let $F$ be the CDF of $W$,
+$G(r)=P(|W-m|\le r)$; the overall median is $m$ and the overall original MAD is
+$d=\operatorname{Med}(|W-m|)$. We know that $F$ is continuous and strictly increasing
+near $m$, and it also guarantees continuous and strictly increase at $d$ for $G$,
+because $G(r)=F(m+r)-F(m-r)$, $G'(d)=f(m+d)+f(m-d)>0$; $\therefore$
+$F(m)=G(d)=\tfrac12$, and two CDF transpose $\tfrac12$ at their median\rn{N74}.
+For any small $\varepsilon>0$, LLN shows that $F_n(m-\varepsilon)<\tfrac12<F_n(m+\varepsilon)$ in
+probability of $1$, so the middle parts of the sample statistics lie in the
+interval $(m-\varepsilon,m+\varepsilon]$, which proves that $\hat m\to_Pm$; for IID
+$|W_i-m|$, we also have midpoint MAD $d_n(m)\to_Pd$. For every $i$, we have
+$\bigl||W_i-\hat m|-|W_i-m|\bigr|\le|\hat m-m|$, and if we only draw the middle term or
+the average of two term, we still hold the bound, and we get
+$|\hat d-d_n(m)|\le|\hat m-m|$\rn{N75}; and since
+$|\hat d-d|\le|\hat m-m|+|d_n(m)-d|\to_P0$, we get $\hat d\to_Pd$.
+
+Let's consider a set of statistics $U_1,U_2,\dots,U_n$; denote the empirical CDF as
+$F_{U,n}$, midpoint median as $\hat t$; we have
+$F_{U,n}(\hat t^-)\le\tfrac12\le F_{U,n}(\hat t)$, and we can extend that
+\[
+0\le F_{U,n}(\hat t)-\tfrac12\le F_{U,n}(\hat t)-F_{U,n}(\hat t^-)=\frac{\#\{i:U_i=\hat t\}}{n}
+\]
+$\to$ the numbers contain situations of even and odd\rn{N76}.
+
+Define the two dimension score and error as:
+\[
+\psi_{u,r}(w)=\begin{pmatrix}\ind\{w\le u\}-\tfrac12\\ \ind\{|w-u|\le r\}-\tfrac12\end{pmatrix},\qquad
+\Delta=\begin{pmatrix}\hat m-m\\ \hat d-d\end{pmatrix};
+\]
+denote $\theta_0=(m,d)$, $\hat\theta=(\hat m,\hat d)$, $P$ as the overall expectation,
+$P_n$ as the sample mean. When the parameter moves near $(m,d)$, it can only
+change at $m$ or near $m\pm d$, so we have
+$(P_n-P)(\psi_{\hat\theta}-\psi_{\theta_0})=o_p(n^{-1/2})$\rn{N77}. Let $f_0=f(m)$,
+$f_\pm=f(m\pm d)$; $\therefore$ we have that near the real value,
+\[
+P(\psi_{u,r})=\begin{pmatrix}F(u)-\tfrac12\\ F(u+r)-F(u-r)-\tfrac12\end{pmatrix},
+\]
+$\therefore$ $P\psi_{\theta_0}=0$ and $P\psi_{\hat\theta}=J_{A1}\Delta+o_p(\|\Delta\|)$\rn{N78}, and
+$J_{A1}=\begin{pmatrix}f_0&0\\ f_+-f_-&f_++f_-\end{pmatrix}$.
+
+\subsubsection*{Page 2}
+
+Then we decompose them as:
+\[
+\begin{aligned}
+P_n\psi_{\hat\theta}&=P\psi_{\hat\theta}+(P_n-P)\psi_{\theta_0}+(P_n-P)(\psi_{\hat\theta}-\psi_{\theta_0})\\
+&=J_{A1}\Delta+(P_n-P)\psi_{\theta_0}+o_p(\|\Delta\|)+o_p(n^{-1/2}),
+\end{aligned}
+\]
+and we get $J_{A1}\Delta=O_p(n^{-1/2})+o_p(\|\Delta\|)$. Since we have
+$f_0(f_+-f_-)>0$, $\therefore$ $J_{A1}$ is invertible\rn{N79}, and there exists a
+constant $C>0$ to make $\|J_{A1}\Delta\|\ge C\|\Delta\|$, so we get
+$\Delta=O_p(n^{-1/2})$. Since we have $o_p(\|\Delta\|)=o_p(n^{-1/2})$, multiply $\sqrt n$
+by both side and get:
+\[
+J_{A1}\sqrt n\,\Delta=\frac1{\sqrt n}\sum_{i=1}^n\psi_{\theta_0}(W_i)+o_p(1)\rn{N80};
+\]
+we first solve for median:
+\[
+\sqrt n(\hat m-m)=\frac1{\sqrt n}\sum_{i=1}^n\frac{\tfrac12-\ind\{W_i\le m\}}{f_0}+o_p(1),
+\]
+and then we have
+\[
+(f_+-f_-)\sqrt n(\hat m-m)+(f_++f_-)\sqrt n(\hat d-d)=\frac1{\sqrt n}\sum_{i=1}^n\bigl[\tfrac12-\ind\{|W_i-m|\le d\}\bigr]+o_p(1);
+\]
+from these, we get
+\[
+\sqrt n(\hat d-d)=\frac1{\sqrt n}\sum_{i=1}^n
+\frac{\tfrac12-\ind\{|W_i-m|\le d\}-(f_+-f_-)\IF_m(W_i)}{f_++f_-}+o_p(1)\rn{N81}.
+\]
+
+\subsubsection*{Comparison with Mazumder and Serfling (sent with the pages, translated)}
+
+I compared Theorem~2 and condition (W) of the authors' revised manuscript. The weak
+Bahadur expansion requires $F$ to be continuous near the two MAD boundaries,
+differentiable at $m$, $m-d$, $m+d$, and $F'(m)>0$,
+$G'(d)=F'(m-d)+F'(m+d)>0$. R2 covers these distributional conditions and is
+stronger, because it requires continuous, strictly positive densities in
+neighborhoods of all three points. R2 states that the population median is unique,
+and the strict crossing of $1/2$ by $G$ at $d$ shown above also gives a unique
+population MAD. Lemma~7 of the original likewise explains the relation between a
+positive slope and uniqueness\rn{N82}.
+
+\subsection{Review}
+
+\subsubsection*{Is the B1 argument correct?}
+
+Yes. Consistency, the order-statistic bound, the residual bound, the rate and both
+linear representations agree with S1.1, and the final formulas are (3) and (4)
+with the right signs. Two slips sit in intermediate lines (N79, N80). Checks under
+the standard lognormal law of A1 ($m=1$, $d=0.5988$; 1000 replications per $n$),
+comparing $\sqrt n(\hat m-m)$ and $\sqrt n(\hat d-d)$ with the linear sums of S1.1:
+
+\begin{center}
+\small
+\begin{tabular}{@{}rcccccc@{}}
+\toprule
+$n$ & SD $\sqrt n(\hat m-m)$ & SD difference & SD $\sqrt n(\hat d-d)$ & SD difference & Corr (MAD) & $\max n|P_n\psi_{\hat\theta}|$\\
+\midrule
+500   & 1.254 & 0.316 & 0.918 & 0.249 & 0.963 & 0, 0\\
+501   & 1.246 & 0.308 & 0.975 & 0.246 & 0.969 & 0.5, 0.5\\
+2000  & 1.277 & 0.243 & 0.972 & 0.190 & 0.981 & 0, 0\\
+8000  & 1.227 & 0.163 & 0.923 & 0.127 & 0.991 & 0, 0\\
+32000 & 1.237 & 0.118 & 0.930 & 0.095 & 0.995 & 0, 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The standard deviations match the population values $1/(2f_0)=1.253$ and
+$\{E\,\IF_d^2\}^{1/2}=0.947$. The differences shrink roughly like $n^{-1/4}$, the
+known order of the Bahadur remainder. The last column gives the residuals of the
+median and MAD equations, multiplied by $n$, over all replications: exactly $0$
+for even $n$ and $0.5$ for odd $n$, within your bound. The bound
+$|\hat d-d_n(m)|\le|\hat m-m|$ held in every replication.
+
+\subsubsection*{Page 1: consistency, residual and the expansion ingredients}
+
+\begin{enumerate}[label={[N\arabic*]},leftmargin=3.4em,start=74]
+\item \textbf{Where the properties of $G$ come from.} ``It also guarantees'' should
+cite R2 at $m\pm d$, not $F$ near $m$: the positive continuous density in
+neighborhoods of $m-d$ and $m+d$ gives $G'(d)=f_-+f_+>0$ and, through continuity,
+$G(d)=\tfrac12$. The LLN step needs the strict inequalities
+$F(m-\varepsilon)<\tfrac12<F(m+\varepsilon)$, which follow from uniqueness and positive density
+near $m$. For the midpoint median, both central order statistics lie in the
+interval, so their average does too. The same argument applied to $U_i=|W_i-m|$
+gives $d_n(m)\to_Pd$.
+
+\item \textbf{State the order-statistic fact.} If $|u_i-v_i|\le\delta$ for all $i$,
+then $|u_{(j)}-v_{(j)}|\le\delta$ for every order statistic: sorting is 1-Lipschitz in
+the maximum norm. One line proves it: at least $j$ of the $v_i$ are at most
+$u_{(j)}+\delta$, so $v_{(j)}\le u_{(j)}+\delta$, and symmetrically. Averaging two central
+order statistics keeps the bound. This is S1.1's ``order-statistic Lipschitz
+bound''.
+
+\item \textbf{The residual bound is the midpoint step; use it explicitly.} This is
+the step that makes the midpoint convention harmless. Apply it twice: with
+$U_i=W_i$ for the median, and with $U_i=|W_i-\hat m|$ for the MAD, to get
+$P_n\psi_{\hat\theta}=O(n^{-1})$. The decomposition on page~2 needs exactly this fact,
+because it is why the left side disappears; write it there. The tie counts are
+bounded: near $m$ the observations are distinct almost surely, and at $\hat d$ two
+observations share a deviation only if they coincide or lie symmetrically about
+$\hat m$, so the multiplicity is at most two (S1.1). The simulation shows the
+residual is exactly $0$ for even $n$ and $1/(2n)$ for odd $n$.
+
+\item \textbf{The equicontinuity step needs three ingredients.} Your sentence
+gives the intuition (the difference lives near $m$ and $m\pm d$), which is the
+$L_2$-continuity part. Write all three: (i) half-lines and intervals are VC
+classes, hence Donsker; (ii) $P(\ind\{W\le u\}-\ind\{W\le m\})^2=|F(u)-F(m)|$, and
+for the interval class the squared distance is at most
+$|F(u+r)-F(m+d)|+|F(u-r)-F(m-d)|$, both tending to zero by continuity of $F$ at
+$m$ and $m\pm d$; (iii) consistency of $\hat\theta$. Lemma~2 of S1.3 (or van der Vaart,
+Lemma~19.24) then gives $o_p(n^{-1/2})$. This is the interval-class part of B3.
+
+\item \textbf{Name the differentiability.} $P\psi_{\hat\theta}=J_{A1}\Delta+o(\|\Delta\|)$
+is a deterministic expansion of $(u,r)\mapsto(F(u),F(u+r)-F(u-r))$ at $(m,d)$, so
+it needs $F$ differentiable at $m$ and $m\pm d$, which is part of (W) and follows
+from R2. Since $\Delta\to_P0$, the remainder is $o_p(\|\Delta\|)$.
+\end{enumerate}
+
+\subsubsection*{Page 2: rate and linear representations}
+
+\begin{enumerate}[label={[N\arabic*]},leftmargin=3.4em,start=79]
+\item \textbf{Determinant slip.} $J_{A1}$ is lower triangular, so
+$\det J_{A1}=f_0(f_++f_-)$, not $f_0(f_+-f_-)$. The difference $f_+-f_-$ can be zero
+(any symmetric law) or negative (lognormal: $0.2235-0.6553$), so the condition as
+written would wrongly fail for laws where $J_{A1}$ is invertible. A1 step~5 wrote it
+correctly as $f_0Q$ with $Q=f_++f_-$.
+
+\item \textbf{Sign slip.} Since $P_n\psi_{\hat\theta}=O(n^{-1})$ (N76), the decomposition
+gives
+\[
+J_{A1}\sqrt n\,\Delta=-\frac1{\sqrt n}\sum_{i=1}^n\psi_{\theta_0}(W_i)+o_p(1).
+\]
+The minus sign is
+missing in the display. Your next two lines have the correct signs, because
+$\tfrac12-\ind\{W_i\le m\}$ is $-\psi_1$, so only the display needs fixing.
+
+\item \textbf{Add the paired statement.} S1.1 states the expansions for both margins
+on the same pairs. Stacking $(\psi_X(X_i),\psi_Y(Y_i))$ gives a block-diagonal
+$4\times4$ derivative, the two remainders are jointly negligible because there are
+finitely many, and the leading sums are correlated. This is the same step as A2
+page~3 (N24).
+\end{enumerate}
+
+\subsubsection*{The comparison with Mazumder and Serfling}
+
+\begin{enumerate}[label={[N\arabic*]},leftmargin=3.4em,start=82]
+\item \textbf{The logic is right.} I could not open the 2009 paper (it is behind a
+publisher paywall), so I take your reading of Theorem~2 and (W) as given and check
+only the implications. R2's continuous, positive densities near $m$, $m-d$ and
+$m+d$ give continuity of $F$ near the MAD boundaries, differentiability at the
+three points with $F'=f$, $F'(m)=f_0>0$ and $G'(d)=f_-+f_+>0$. Uniqueness of the MAD
+follows as you say: $G$ is nondecreasing, equals $\tfrac12$ at $d$ and is strictly
+increasing there, so $G(r)<\tfrac12$ for $r<d$ and $G(r)>\tfrac12$ for $r>d$. R2 is
+stronger than (W) by design: the neighborhood conditions are also used later, for
+the KDE (S1.5) and for the $L_2$ continuity in N77. S1.1 says it follows the
+Mazumder--Serfling route but redoes the steps for the midpoint convention; your
+residual bound (N76) is that step, so the proof does not depend on which sample
+convention the 2009 paper uses.
+\end{enumerate}
+
+\subsubsection*{Conditions used}
+
+R1 (IID) and R2. Nothing from R3--R6 is needed, apart from the interval-class
+equicontinuity, which S1.3 verifies.
+
+\subsubsection*{Comparison with S1.1}
+
+Your derivation agrees with S1.1 step by step: consistency of the fixed-center
+quantiles, the order-statistic bound $|\hat d-d_n(m)|\le|\hat m-m|$, the $O(n^{-1})$
+residual with ties of multiplicity at most two, the matrix inequality for
+$\Delta$, absorption by consistency, and the two displayed expansions. Nothing is
+missing from the paper.
+
+\subsubsection*{Status of B1}
+
+B1 is complete, after the two one-line fixes N79 and N80 in your notes. With this,
+the median and MAD expansions used as inputs in A2 (N22) are justified. Remaining
+in the B layer: finish B2 and do B3.
+
+\section{B2: consistency and expansion of the Huber root, and the residual rule (S1.2, S1.7)}\label{sec:B2}
+
+Target: consistency of an approximate Huber root with estimated scale (the trap
+argument in the proof of Corollary~1, S1.8), the Z-estimator conditions for the
+stacked system $\theta=(m,d,T)$ and the resulting expansion (S1.2), and the
+residual rule of S1.7 with its $O_p(n^{-1})$ location bound. A2 pp.~2--3 gave the
+first sketch. Handwritten pages: B2 pp.~1--3 (sent as ``B1'').
+
+\subsection{Transcription}
+
+\subsubsection*{Page 1}
+
+Now only consider one marginal $W$; let's define
+$g_{t,s}(w)=\psi_c\bigl(\frac{w-t}{s}\bigr)$, $q(t,s)=Pg_{t,s}$,
+$q_n(t)=P_ng_{t,\hat s}$, where $s=kd$, $\hat s=k\hat d$; we know that
+$\hat s\to_Ps>0$. $\therefore$ for any fixed $\varepsilon>0$, the overall score for $t$
+is non-increasing, and $T$ is the only root, so we know that
+$q(T-\varepsilon,s)>0>q(T+\varepsilon,s)$\rn{N83}, and conduct LLN for fixed $t$ we get
+\[
+q_n(t)-q(t,s)=P_n(g_{t,\hat s}-g_{t,s})+(P_n-P)g_{t,s};
+\]
+the first term is bounded by Lipschitz bound and $\hat s\to_Ps=0$, and the second
+term is the average sample error, which also goes to $0$. $\therefore$ let the
+approximate root satisfy $|q_n(\widetilde T)|\le\varepsilon_n$, where $\varepsilon_n\to0$; we
+should have $q_n(T-\varepsilon)>\varepsilon_n$, $q_n(T+\varepsilon)<-\varepsilon_n$. Since $q_n$ is
+non-increasing, the left side of the interval gets large scores, and the right
+side of the interval gets small scores. $\therefore$ any $\widetilde T$ that passes the
+residual is between these two endpoints, so we have $\widetilde T\to_PT$, and the exact
+root $T^*$ can do the same thing with its residual to be $0$.
+
+\subsubsection*{Page 2}
+
+When fixing the scale, individual Huber function satisfies the pointwise condition
+of Lipschitz, so when estimating the scale, we should consider
+$\theta=(m,d,T)^\top$ together. The first two term will leap based on the movement of
+the endpoints, and we have the properties\rn{N84}:
+\begin{itemize}[leftmargin=2em]
+\item Consistency: we have $(\hat m,\hat d)\to_P(m,d)$, and $\widetilde T\to_PT$.
+\item The score at the true value is centered and square-integrable: the two
+quantile indicators have mean $0$ after subtracting $\tfrac12$, and the Huber score is
+centered by the root equation; all terms are bounded.
+\item The residual at the approximate root is $o_p(n^{-1/2})$: the first two terms
+are $O_p(n^{-1})$ by the midpoint counting as before, and the third term is
+$O(n^{-1})$ in the rule S1.7.
+\item Stochastic equicontinuity: the quantile terms use the half-line and interval,
+and the Huber term uses Lipschitz.
+\item The population score is differentiable and $J$ is invertible: R2 provides the
+derivatives of the quantile rows, the condition in R3 provides the derivatives of
+the Huber rows, and $A>0$.
+\end{itemize}
+At the original $(m,d,T)$, we have
+\[
+J=\begin{pmatrix}f_0&0&0\\ f_+-f_-&f_++f_-&0\\ 0&-\frac Bd&-\frac As\end{pmatrix},\qquad
+\det J=-f_0(f_++f_-)\frac As\ne0;
+\]
+let $\Delta=(\hat m-m,\hat d-d,\widehat T-T)^\top$, $\xi_{\theta_0}$ is the three-dimension
+score at true value, so we can decompose the empirical function as:
+\[
+J\Delta=-P_n\xi_{\theta_0}+o_p(n^{-1/2})+o_p(\|\Delta\|).
+\]
+Since $P_n\xi_{\theta_0}=O_p(n^{-1/2})$ and $J$ is invertible, we first take
+$o_p(\|\Delta\|)$ to get $\Delta=O_p(n^{-1/2})$, and then we have the remaining as
+$o_p(n^{-1/2})$; then we have
+\[
+-\frac Bd(\hat d-d)-\frac As(\widehat T-T)=-P_ng_{T,s}+o_p(n^{-1/2}),
+\]
+\[
+\therefore\ \widehat T-T=\frac sAP_ng_{T,s}-\frac BAk(\hat d-d)+o_p(n^{-1/2}),
+\]
+and substitute the expansion of MAD, we solve for S1.2\rn{N85}:
+\[
+\sqrt n(\widehat T-T)=\frac1{\sqrt n}\sum_{i=1}^n\Bigl[\frac sA\psi_c\Bigl(\frac{W_i-T}{s}\Bigr)-\frac BAk\,\IF_d(W_i)\Bigr]+o_p(1).
+\]
+
+\subsubsection*{Page 3}
+
+\textbf{S1.7:} let $\varepsilon_n=10^{-8}/n$; if the returning value satisfies the rule,
+we should have $\sqrt n|q_n(\widetilde T)|\le10^{-8}/n\to0$\rn{N86}.
+
+Under the ideal arithmetic, the empirical score is continuous, and non-negative at
+the sample minimum and non-positive at the sample maximum, which guarantees the
+existence of a root interval. If the width of the bisection interval is $L$, then
+the distance from the midpoint to an exact root is at most $L/2$. By the
+$\frac1{\hat s}$-Lipschitz property of the score with respect to the location, the
+residual at the midpoint is at most $L/(2\hat s)$. Hence, by bisecting until the
+interval is sufficiently narrow, it can satisfy any positive threshold\rn{N87}.
+
+For a fixed same $\hat s>0$ we have $q_n'(u)=-A_n(u)/\hat s$,
+$A_n(u)=P_n\ind\{|W-u|<c\hat s\}$, where $q_n(t)$ is the score; from $\widetilde T$ to the
+exact root $T^*$, we have $A_n(u)\ge\alpha>0$ almost everywhere, so
+\[
+|q_n(\widetilde T)|=|q_n(\widetilde T)-q_n(T^*)|=\frac1{\hat s}\int_{\min(\widetilde T,T^*)}^{\max(\widetilde T,T^*)}A_n(u)\,du
+\ge\frac\alpha{\hat s}|\widetilde T-T^*|,
+\qquad\therefore\ |\widetilde T-T^*|\le\frac{\hat s}\alpha|q_n(\widetilde T)|.
+\]
+Since $A=P(|W-T|<cs)>0$, we can get the fixed $\delta>0$ that is small enough to make
+$p=P(|W-T|\le cs-3\delta)>0$; according to the consistency of the scale, the
+approximate root and the exact root, we have $c|\hat s-s|\le\delta$ and
+$\max\{|\widetilde T-T|,|T^*-T|\}\le\delta$. For $u$ between the two roots, the
+observation satisfy
+\[
+|W-u|\le|W-T|+|u-T|\le cs-2\delta<c\hat s;
+\]
+$\therefore$ the same set of observations remains in the linear region over the
+entire integration interval. Adapting LLN, we have $A_n(u)\ge p/2$ and
+$\hat s\le2s$ $[\to_P1]$; let $\alpha=p/2$, we get
+\[
+|\widetilde T-T^*|\le\frac{4s}p\cdot\frac{10^{-8}}n=O_p(n^{-1})\rn{N88}.
+\]
+
+\subsection{Review}
+
+\subsubsection*{Is the B2 argument correct?}
+
+Yes. These pages are B2 (labelled ``B1'' when sent): the trap argument for
+consistency, the Z-estimator conditions for $\theta=(m,d,T)$, the expansion of S1.2,
+and both parts of S1.7 agree with the paper. Together with A2 pp.~2--3 and B1, the
+Huber root is now handled from consistency to the linear representation. The
+linear representation itself was checked by simulation in A2 (correlation above
+$0.99$, difference shrinking like $n^{-1/4}$). For S1.7, standard lognormal samples
+(200 per $n$): the accepted set $\{t:|q_n(t)|\le10^{-8}/n\}$ was located exactly and
+its farthest point compared with the exact root.
+
+\begin{center}
+\small
+\begin{tabular}{@{}rccc@{}}
+\toprule
+$n$ & $\max\,n|\widetilde T-T^*|$ & Ratio to $(\hat s/A_n)\,\varepsilon_n$ & Smallest $A_n(T^*)$\\
+\midrule
+160   & $1.54\times10^{-8}$ & 1.0000 & 0.731\\
+640   & $1.34\times10^{-8}$ & 1.0000 & 0.775\\
+2560  & $1.17\times10^{-8}$ & 1.0001 & 0.793\\
+10240 & $1.16\times10^{-8}$ & 1.0006 & 0.801\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+$n|\widetilde T-T^*|$ stays bounded, so the location error is $O(n^{-1})$, and it lies
+below the conservative constant $4s/p\cdot10^{-8}=4.4\times10^{-8}$ (with
+$p=0.805$ at $\delta=0.01$). Near the root $q_n$ is exactly linear with slope
+$-A_n/\hat s$, so the bound $(\hat s/A_n)\varepsilon_n$ is attained; the last digits above
+$1$ are floating-point error at residuals of order $10^{-12}$.
+
+\subsubsection*{Page 1: consistency}
+
+\begin{enumerate}[label={[N\arabic*]},leftmargin=3.4em,start=83]
+\item \textbf{Correct; three lines to make explicit.} (i) Why the signs are
+strict: $q(T-\varepsilon,s)\ge q(T,s)=0$ by monotonicity, and equality would make
+$T-\varepsilon$ a second root. (ii) The Lipschitz bound is A2's N14:
+$|P_n(g_{t,\hat s}-g_{t,s})|\le c|\hat s-s|/s_{\min}$, valid once
+$\hat s\ge s_{\min}$, which holds with probability tending to one; ``$\hat s\to_Ps=0$''
+should read $\hat s-s\to_P0$. (iii) The trap itself: if $\widetilde T\le T-\varepsilon$, then
+$q_n(\widetilde T)\ge q_n(T-\varepsilon)>\varepsilon_n$, contradicting the residual rule, and
+symmetrically on the right; the two inequalities hold with probability tending to
+one. This is exactly the argument in the proof of Corollary~1 (S1.8). It shows
+that consistency of the Huber fit is proved, not assumed, for the specified
+procedure, which is how Corollary~1 obtains R5.
+\end{enumerate}
+
+\subsubsection*{Page 2: the stacked Z-estimator}
+
+\begin{enumerate}[label={[N\arabic*]},leftmargin=3.4em,start=84]
+\item \textbf{The checklist is complete.} Your five properties are the conditions
+of a Z-estimator linearization based on the empirical-process conditions of S1.3,
+so name the argument rather than a single theorem. Van der Vaart's Theorem~5.21
+assumes a score that is Lipschitz in $\theta$, which the two indicator scores
+violate, so it is not directly applicable to the whole score vector (N24).
+``The first two terms will leap'' should say that the two indicator scores jump as
+the parameters move, so $\theta\mapsto\xi_\theta(w)$ is neither differentiable nor
+Lipschitz, and the linearization rests on the empirical-process condition
+instead. The equicontinuity item rests on the half-line and
+interval classes (B1, N77) and the Lipschitz Huber class (A2, N20), both through
+Lemma~2 of S1.3; that verification is B3.
+
+\item \textbf{$J$, the expansion and the solution are right; add the pairing.} The
+determinant, the sign of $-P_n\xi_{\theta_0}$ (correct here, unlike B1's N80) and the
+third-row solution with $s/d=k$ all check. ``First take $o_p(\|\Delta\|)$'' means
+$C\|\Delta\|\{1-o_p(1)\}\le O_p(n^{-1/2})$ from $\|J\Delta\|\ge C\|\Delta\|$; one line
+would say so. As in N81, add that S1.8 stacks both margins,
+$\theta_{XY}=(m_X,d_X,T_X,m_Y,d_Y,T_Y)$, with block-diagonal derivative and correlated
+scores.
+\end{enumerate}
+
+\subsubsection*{Page 3: the residual rule (S1.7)}
+
+\begin{enumerate}[label={[N\arabic*]},leftmargin=3.4em,start=86]
+\item \textbf{Typo.} $\sqrt n|q_n(\widetilde T)|\le\sqrt n\cdot10^{-8}/n=10^{-8}/\sqrt n$, not
+$10^{-8}/n$. The conclusion $\to0$ is unaffected.
+
+\item \textbf{Bisection: correct, and in ideal arithmetic.} This matches S1.7. Two
+details: $q_n$ is piecewise linear and continuous, hence absolutely continuous,
+which justifies integrating $q_n'=-A_n/\hat s$ (the derivative exists except at the
+knots $W_i\pm c\hat s$, so ``almost everywhere'' is right). S1.7 also separates this
+ideal-arithmetic termination from the success of a fixed-precision run; the
+software handles the latter by checking the residual exactly on the stored
+inputs, as your A2 code check found.
+
+\item \textbf{The $O_p(n^{-1})$ bound: correct, with the paper's constants.} Write
+the step $cs-2\delta<c\hat s$: it uses $c\hat s\ge cs-\delta$. The key point, which you
+have, is that the same observations, those with $|W-T|\le cs-3\delta$, stay active for
+every $u$ on the segment, so
+$A_n(u)\ge P_n\ind\{|W-T|\le cs-3\delta\}$ and the LLN is needed only on that one fixed
+set. Two consequences worth a line: $q_n$ is strictly decreasing on the segment,
+so the exact root is locally unique with probability tending to one; and
+$\widetilde T$ and $T^*$ share the same first-order expansion. The bound also quantifies
+A2's N26: the legacy residual $1.01\times10^{-6}$ at $n=640$ corresponds to a location
+error of about $1.1\times10^{-6}$, far below $n^{-1/2}\approx0.04$.
+\end{enumerate}
+
+\subsubsection*{Conditions used}
+
+R1, R2 (through B1) and R3 (unique root, $A>0$, no mass at $T\pm cs$). The residual
+rule supplies R5's score-residual condition for the Huber equation, and the
+equicontinuity is the R6 class control verified in S1.3.
+
+\subsubsection*{Comparison with S1.2, S1.7 and S1.8}
+
+Your derivation agrees with S1.2 (stacked system, derivative rows, expansion), with
+the trap argument in the proof of Corollary~1, and with S1.7 (bisection bound,
+inner-interval argument and the constant $4s/p$). Nothing is missing from the paper.
+
+\subsubsection*{Status of B2}
+
+B2 is complete, after the typo N86 and the short additions in N83--N85. Together
+with B1, A5 and S1.5, it also supplies every ingredient of the proof of
+Corollary~1, so that summary needs only a short paragraph. The remaining B item
+is B3.
+
+\section{B3: the local empirical-process classes (Lemmas 1 and 2, S1.3)}\label{sec:B3}
+
+Target: Lemma~1 (covering bounds, envelopes and $L_2(P)$ continuity of the
+indicator, sign, clipped-score, active-score, radius, squared-radius,
+paired-product and weighted-sign classes; the finite influence-function closure;
+the Glivenko--Cantelli property of its squared closure) and Lemma~2 (random-index
+substitution). Handwritten pages: B3 pp.~1--3.
+
+\subsection{Transcription}
+
+\subsubsection*{Page 1}
+
+In S1.3, there are three types of indicators:
+\[
+\ind\{w\le t\},\qquad \ind\{m-d\le w\le m+d\},\qquad \ind\{T-cs<w<T+cs\}.
+\]
+When any $N$ points are ranked, a half-line can only select a prefix or a
+suffix, and an interval can only select a contiguous block of points. Hence the
+number of selected patterns that they generate can change at most on the order
+of $N$ and $N^2$, and they are all VC sets. The corresponding indicator
+functions have uniform polynomial covering numbers with an envelope of $1$. The
+sign function can be written as $\operatorname{sign}(w-t)=\ind\{w>t\}-\ind\{w<t\}$;
+when $w=t$, the two indicators are $0$, so the observations of the sample work
+out. Then we should check the continuity in $L_2(P)$: R2 guarantees that the
+median and MAD do not have other points at their endpoints, so the probability
+of these small neighbourhoods goes to $0$, and the sign function does the same
+thing; the difference of squares is at most
+$4\cdot\ind\{|w-t_0|\le|t-t_0|\}$\rn{N89}.
+
+The truncating score $g_{t,s}(w)=\psi_c\bigl(\frac{w-t}{s}\bigr)$ holds:
+\[
+|g_{t,s}(w)-g_{t',s'}(w)|\le\frac{|t-t'|+c|s-s'|}{s_{\min}},\qquad|g_{t,s}(w)|\le c,
+\]
+and this bound shows the continuity in $L_2(P)$. Let's denote the active score as
+$h_{t,s}(w)=\frac{w-t}{s}\ind\{t-cs<w<t+cs\}$; to prove it is in a VC-subgraph
+class, we should check $\{(w,z):z<h_{t,s}(w)\}$; it exactly equals
+\[
+\{t-cs<w<t+cs,\ sz<w-t\}\cup\{(w\le t-cs\text{ or }w\ge t+cs),\ z<0\}.
+\]
+The envelope of the active score is $c$; when $(t,s)\to(T,s_0)$, for any $w$ that
+avoids $T\pm cs_0$, the function converges pointwise. R3 shows that there is no
+mass at the truncating points, and we get the continuity in $L_2(P)$ using this
+convergence\rn{N90}.
+
+Let $a_t=|X-t|$, $b_u=|Y-u|$; we draw $|t|,|u|\le K$ from the fixed
+neighbourhood, where $K\ge1$; we have
+
+\begin{center}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Function & Pointwise bound & Envelope function\\
+\midrule
+$a_t$ & $|a_t-a_{t'}|\le|t-t'|$ & $|X|+K$\\
+$a_t^2$ & $|a_t^2-a_{t'}^2|\le2(|X|+K)|t-t'|$ & $(|X|+K)^2$\\
+$a_tb_u$ & $|a_tb_u-a_{t'}b_{u'}|\le(|Y|+K)|t-t'|+(|X|+K)|u-u'|$ & $(|X|+K)(|Y|+K)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsubsection*{Page 2}
+
+Since $K\ge1$, the weights on the right-hand side of the pointwise bounds are
+controlled by a constant multiple of the corresponding envelope. After taking the
+$L_2(Q)$ norm, a parameter grid with spacing $O(\varepsilon)$ bounds the function
+error by $\varepsilon\|F\|_{Q,2}$. A one-parameter class requires $O(\varepsilon^{-1})$
+grid points, while a two-parameter class requires $O(\varepsilon^{-2})$ grid points.
+This yields a uniform covering bound. Setting $Q=P$, the same bound also provides
+$L_2(P)$ continuity. From $|X|\le a+|T_X|$ and $|Y|\le b+|T_Y|$, the squares of the
+envelopes are bounded by constant multiples of $1+a^2$, $1+a^4$, and
+$1+a^2+b^2+(ab)^2$. R4 guarantees that these quantities are integrable, so the
+squared envelopes are square integrable\rn{N91}.
+
+Let $h_{t,u}(x,y)=\operatorname{sign}(x-t)|y-u|$, with $\operatorname{sign}(0)=0$;
+$\therefore$ separate parts following $x<t$, $x=t$, $x>t$, $y\le u$, $y>u$, and the
+value on each part is $0$ or $\pm(y-u)$; also, with the condition
+$z<h_{t,u}(x,y)$, every part is the intersection of finitely many half-spaces.
+A fixed number of half-spaces only generates marks in polynomial numbers in $N$
+testing points, so this subgraph class is VC. Let $b_0=|Y-u_0|$; by adding and
+subtracting $\operatorname{sign}(x-t)b_0$, we get
+\[
+|h_{t,u}-h_{t_0,u_0}|\le|u-u_0|+2b_0\ind\{|x-t_0|\le|t-t_0|\};
+\]
+when the shifts of the two parameters are no more than $\delta$, we use
+$(p+q)^2\le2p^2+2q^2$ and take the expectation:
+\[
+\|h_{t,u}-h_{t_0,u_0}\|_{P,2}^2\le2\delta^2+8E\bigl[b_0^2\ind\{|X-t_0|\le\delta\}\bigr]\to0;
+\]
+$\because P(X=t_0)=0$, $E(b_0^2)<\infty$ and dominated convergence, the bound holds on
+the whole $\delta$-neighbourhood and permits $X$ and $Y$ to be dependent\rn{N92}.
+
+The complete IF is a finite linear combination, with bounded coefficients, of the
+basic functions; so if $h=\sum_j\lambda_jf_j$, $h'=\sum_j\lambda'_jf'_j$ and
+$|\lambda_j|\le M$,
+\[
+\therefore\ \|h-h'\|_{Q,2}\le\sum_j\bigl[M\|f_j-f'_j\|_{Q,2}+|\lambda_j-\lambda'_j|\,\|F_j\|_{Q,2}\bigr];
+\]
+use this bound to substitute into the uniform entropy integral to get
+\[
+\int_0^1\sqrt{1+\log C+v\log(1/\varepsilon)}\,d\varepsilon<\infty,
+\]
+and the complete IF envelope can be taken as
+$F_{\mathrm{env}}=C(1+|X|+|Y|+X^2+Y^2+|XY|)$. From R4, we have $PF_{\mathrm{env}}^2<\infty$,
+and we get the Donsker property by combining the covering bounds\rn{N93}.
+
+\subsubsection*{Page 3}
+
+For the class of squares, we use the truncation argument. Let $T_L(f)$ truncate
+$f$ to $[-L,L]$; when $L$ is fixed, $x\mapsto T_L(x)^2$ is $2L$-Lipschitz, and the
+truncated square class satisfies the Glivenko--Cantelli property, where the
+remaining parts satisfy
+\[
+0\le f^2-T_L(f)^2\le F_{\mathrm{env}}^2\ind\{F_{\mathrm{env}}>L\}.
+\]
+First fix $L$ and let $n\to\infty$, using GC on the truncated class and the LLN for
+the fixed tail function; then let $L\to\infty$, so that the expectation
+$PF_{\mathrm{env}}^2\ind\{F_{\mathrm{env}}>L\}\to0$. $\therefore$ the complete square class is
+GC\rn{N94}.
+
+The Donsker-class asymptotic equicontinuity uses the canonical semimetric
+\[
+d_P(f,g)=\sqrt{\operatorname{Var}_P(f-g)}\le\|f-g\|_{P,2};
+\]
+we proved that when $\theta$ is near $\theta_0$, $f_\theta$ is near $f_{\theta_0}$ in
+$L_2(P)$; $\therefore$ for any $\varepsilon>0$, we have
+\[
+\lim_{\delta\downarrow0}\limsup_{n\to\infty}P^*\Bigl(\sup_{\|\theta-\theta_0\|\le\delta}
+|\mathbb G_n(f_\theta-f_{\theta_0})|>\varepsilon\Bigr)=0,
+\]
+where $P^*$ is outer probability. For a deterministic $\delta_n\downarrow0$, it is
+eventually less than any fixed $\delta$, so we can control it by the bound above.
+For the random $\hat\theta$, it lies in the neighbourhood of a fixed $\delta$ with
+probability tending to one; we first let $n\to\infty$, then $\delta\downarrow0$, to
+get $\mathbb G_n(f_{\hat\theta}-f_{\theta_0})=o_p(1)$\rn{N95}.
+
+\subsection{Review}
+
+\subsubsection*{Is the B3 argument correct?}
+
+Yes. Every class in Lemma~1 is treated, with the same envelopes, pointwise bounds
+and covering routes as S1.3, and your Lemma~2 argument is the paper's proof. The
+notes add a few precise statements; none affects a conclusion.
+
+\begin{enumerate}[label={[N\arabic*]},leftmargin=3.4em,start=89]
+\item \textbf{Indicators and signs.} The counting argument gives VC dimension $1$
+for half-lines and $2$ for intervals, and VC classes of sets have uniform
+polynomial covering numbers with envelope $1$ (van der Vaart and Wellner,
+Theorem~2.6.4). For continuity, write it out:
+$P(\ind\{W\le t\}-\ind\{W\le t_0\})^2=|F(t)-F(t_0)|\to0$ when $F$ has no atom at $t_0$.
+``R2 guarantees that the median and MAD do not have other points at their
+endpoints'' should say that R2 rules out atoms at $m$ and $m\pm d$; for the
+active-region indicator the same role is played by R3 at $T\pm cs$. Your sign bound
+is right, and $P(|X-t_0|\le\delta)\to P(X=t_0)=0$ by R3 (no mass at the reference).
+
+\item \textbf{Clipped and active scores.} The clipped-score bound is A2's N14. Your
+description of the active-score subgraph is exactly right: $sz<w-t$ is linear in
+$(w,z)$, so both pieces are finite Boolean combinations of half-spaces, hence VC.
+On continuity: pointwise convergence off $T\pm cs_0$ plus dominated convergence
+gives $\|h_{\theta_n}-h_{\theta_0}\|_{P,2}\to0$ along every sequence $\theta_n\to\theta_0$.
+That is enough for the modulus $\omega(\delta)\to0$ that Lemma~2 needs: if $\omega(\delta)$
+did not tend to zero, some sequence $\theta_n\to\theta_0$ would keep
+$\|h_{\theta_n}-h_{\theta_0}\|\ge\varepsilon$. One sentence saying so connects page~1 to
+page~3.
+
+\item \textbf{Radius classes: correct; one wording fix.} The three bounds and
+envelopes match S1.3, and the grid argument is the Lipschitz-in-parameter route
+(van der Vaart, Example~19.7). ``The squared envelopes are square integrable''
+should be ``the envelopes are square integrable'' ($PF^2<\infty$ is what Donsker
+needs). For the product envelope, the expansion of $(a+K')^2(b+K')^2$ also has
+terms $a^2b$, $ab^2$ and $ab$; they are covered because $a^2b\le\tfrac12(a^2+a^2b^2)$ and
+$ab\le\tfrac12(a^2+b^2)$, so $C(1+a^2+b^2+a^2b^2)$ is a valid bound.
+
+\item \textbf{Weighted moving signs: matches S1.3 line by line,} including the
+explicit bound $2\delta^2+8E\{b_0^2\ind(|X-t_0|\le\delta)\}$ and the remark that no
+independence between $X$ and $Y$ is used. Nothing to add.
+
+\item \textbf{Finite IF closure: correct; make the localization explicit.} Two
+sentences would complete it. (i) Where $|\lambda_j|\le M$ comes from: the fitted
+coefficients (densities, $A$, $B$, moments, ratios) are consistent, so with
+probability tending to one they lie in a compact set around their limits, on which
+denominators stay away from zero; this is S1.3's ``random coefficients'' step.
+(ii) Why only finite sums appear: the complete IF is linear in the basic functions
+once the products are expanded ($(a-\mu_a)(b-\mu_b)=ab-\mu_ba-\mu_ab+\mu_a\mu_b$), and
+the one genuine product, $ab$, is its own class with its own envelope. This is the
+paper's remark that arbitrary products of unbounded Donsker classes are not
+claimed to be Donsker. $PF_{\mathrm{env}}^2<\infty$ uses $X^4$, $Y^4$ and $X^2Y^2$, which follow
+from R4 through $|X|\le a+|T_X|$.
+
+\item \textbf{Squared closure: correct.} The truncated class is GC because
+$x\mapsto T_L(x)^2$ is bounded and $2L$-Lipschitz, so its covering numbers at scale
+$\varepsilon$ are bounded by those of the IF class at scale $\varepsilon/(2L)$. Your
+tail bound and order of limits are the paper's, and the argument needs only
+$PF_{\mathrm{env}}^2<\infty$, not an eighth moment. Under the reduced moments of A6 the same
+argument applies with the reduced envelope $C(1+a+b+ab)$.
+
+\item \textbf{Lemma~2: correct.} ``Definite $\delta_n$'' means deterministic. For the
+fitted index, add the probabilities of $\|\hat\theta-\theta_0\|>\delta$ and of leaving
+$\Theta_0$, both tending to zero, before letting $\delta\downarrow0$; that is exactly
+your last step. Measurability is handled by outer probability, and S1.3 enlarges
+the half-line classes to measurable VC classes for the same reason.
+\end{enumerate}
+
+\subsubsection*{Conditions used}
+
+R2 and R3 (no atoms at $m$, $m\pm d$, $T\pm cs$ and the reference), R4 (square-integrable
+envelopes, integrable squared envelope) and consistency of the fitted
+parameters and coefficients (R5, proved for the specified procedure in B1, B2 and
+S1.5).
+
+\subsubsection*{Comparison with S1.3}
+
+Your derivation agrees with Lemma~1 and Lemma~2 and with the auxiliary remarks on
+the random coefficients and the squared closure. Nothing is missing from the
+paper.
+
+\subsubsection*{Status of B3}
+
+B3 is complete. It supplies the class conditions used in A2 (N20), A5 (N49),
+A6 (N61), B1 (N77) and B2 (N84). With it, every item of the plan, A1--A7 and
+B1--B6, is verified.
+
+\clearpage
+\section{Verification log}\label{sec:log}
+
+{\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{1.9cm}p{1.9cm}>{\raggedright\arraybackslash}p{5.5cm}>{\raggedright\arraybackslash}p{1.6cm}@{}}
+\toprule
+Item & Pages & Agrees & Problems found & Severity\\
+\midrule
+\endhead
+A1a, formula (3) & A1 pp.~1--4 & Yes & None in the paper or code; own limit step needs N5; fails at $w=m$, as ``a.s.'' allows & None\\
+A1b, formula (4) & A1 pp.~2--4 & Yes & None in the paper or code; boundary values at $m$ and $m\pm d$ are one-sided (N10, N11); $f(m)=0$ link closed in A7 (N67) & None\\
+A2a, formula (5), $q_t$, $q_s$ & A2 pp.~1--2 & Yes & None in the paper; own limit steps need N14--N17 & None\\
+A2b, identity for $B$, symmetric case & A2 p.~2 & Yes & None; symmetry must be about $T$ (N19) & None\\
+A2c, sampling expansion and stacked system (S1.2) & A2 pp.~2--3 & Yes & Paper complete; own derivation leaves consistency and equicontinuity implicit (N20, N21, N24); $P$ versus $E$ notation for $B$ in S1.2 (optional) & Typo-level, optional\\
+A2 code check & Code lines 760--833 & Yes & None; low-level default is \texttt{legacy}, \texttt{infer()} uses \texttt{score\_checked}, both documented in S1.7 (N26) & None\\
+\midrule
+A3a, $\dot M_X$, $\dot M_Y$ & A3 p.~1 & Yes & None in the paper; own table needs page~2 to justify the interchange (N27) & None\\
+A3b, S1.4 Taylor remainder & A3 p.~2 & Yes & None in the paper; own case split and limit steps need N28--N31 & None\\
+A3c, formula (6) & A3 pp.~2--3 & Yes & Subscript slip in own $M_\varepsilon$ (N32); two punctuation slips around (6) in Section 3.1 & Typo-level\\
+A4a, formula (2), target and estimator & A4 p.~1 & Yes & None & None\\
+A4b, gradient in (7) & A4 pp.~1--2 & Yes & None; invariance checks suggested (N36) & None\\
+A4c, $\IF_\rho=\nabla\rho_{\mathrm P}^\top\IF_M$ and delta method & A4 p.~2 & Yes & None in the paper; own step should name the delta method and write $o_p(1)$ (N38) & None\\
+A4 code check & Code lines 931--958 & Yes & None for the formulas; one-pass variance cancels for an almost degenerate margin (N40) & Code-level, minor\\
+A5a, collected $\IF_\rho$, $\gamma_X$, $\gamma_Y$ (S1.4) & A5 p.~1 & Yes & None; closed form of the direct term is an addition (N42) & None\\
+A5b, $V_\rho$ and formula (8) & A5 p.~2 & Yes & None in the paper; own $EH=0$ step needs $Eu_X=Eu_Y=0$ (N44) & None\\
+A5c, consistency of $\widehat V_\rho$, KDE, Slutsky (S1.5, S1.8) & A5 pp.~2--3 & Yes & Paper complete; own derivation omits the KDE bias step (N46) and the function-norm step (N48); ``Thus \ldots\ Thus'' in S1.5 (optional) & Style, optional\\
+A3 and A5 code check & Code lines 652--686, 959--1004 & Yes & None; defaults match (8) and the S1.5 bandwidth; \texttt{hc0}/\texttt{hc1} options not in the paper (N53) & None\\
+A6a, gradient at the null, $H_0$, weights, $V_0=1$ (Section 3.2) & A6 p.~1 & Yes & None; weights need not vanish under a dependent weak null (N56) & None\\
+A6b, reduced-moment expansion (Corollary 2) & A6 p.~1 & Yes & None in the paper; own expansion should cite the three-moment class (N59) & None\\
+A6c, unrestricted studentizer (S1.6) & A6 p.~2 & Yes & None in the paper; own closing expansion and Slutsky line to add (N65); S1.6 opens with $C$ (optional) & Structure, optional\\
+A7a, Proposition~1 and the median rate & A7 p.~1 & Yes & None in the paper; own steps need uniqueness of the Huber root (N66) and the odd-$n$ case (N68); closes the A1 link (N67) & None\\
+A7b, formula (10) and the Huber slope & A7 p.~2 & Yes & None & None\\
+A7c, identity (11) on $\mathcal N$ & A7 p.~2 & Yes & ``Outside $\mathcal N$ some residual changes sign'' too strong; should be ``may change'' (N72, your finding) & Wording, precision\\
+A7 code check (model (9) generator) & Script lines 39--46 & Yes & None (N73) & None\\
+B1 & B1 pp.~1--2 & Yes & None in the paper; own notes: determinant written as $f_0(f_+-f_-)$ (N79), minus sign dropped in one display (N80), equicontinuity informal (N77); R2 covers Mazumder--Serfling (W) (N82) & Typo-level (own notes)\\
+B2 & A2 pp.~2--3, B2 pp.~1--3 & Yes & None in the paper; own notes: typo $10^{-8}/n$ for $10^{-8}/\sqrt n$ (N86), name the linearization argument and add the pairing (N84, N85) & Typo-level (own notes)\\
+B3 & B3 pp.~1--3 & Yes & None in the paper; own notes: localization of coefficients and the $\omega(\delta)$ step to state (N90, N93) & None\\
+B4 & A3 p.~2 & Yes & Done within A3 (N28--N31) & None\\
+B5 & A5 pp.~2--3, A6 p.~2 & Yes & Variance consistency (N46--N49) and weak-null studentizer (N61--N65); class claims rest on B3; boundary observations in the code (N12) & None\\
+B6 & A4 p.~2, A5 p.~3 & Yes & Delta method (N38) and Slutsky (N51) & None\\
+\bottomrule
+\end{longtable}
+}
+
+\section{Candidate main-text updates}\label{sec:updates}
+
+Items found during the verification that could be changed in the manuscript.
+They were collected while the items were verified, and all six are applied in
+the manuscript version dated 28 November 2026.
+
+\begin{enumerate}[leftmargin=2em]
+\item \textbf{(A2) Notation for $A$ and $B$ in S1.2.} S1.2 writes
+$A=P(|\zeta|<c)$ and $B=P\{\zeta\ind(|\zeta|<c)\}$, using $P$ both for a
+probability and for the expectation operator in the same line, while
+Section~3.1 writes $B=E\{\zeta\ind(|\zeta|<c)\}$. Unify the notation.
+Severity: typo-level.
+\item \textbf{(A3) Punctuation before $\dot M_X$ in Section 3.1.} The display
+defining $g_X$, $e_X$, $g_Y$, $e_Y$ ends with a period, but the sentence continues
+``they are''. Replace the period by a comma (or drop it). Severity: typo-level.
+\item \textbf{(A3) Punctuation after formula (6).} Formula (6) ends with a comma,
+but the next sentence begins ``The correlation is a smooth function of $M$''.
+Replace the comma by a period. Severity: typo-level.
+\item \textbf{(A5) Repeated ``Thus'' in S1.5.} Two consecutive sentences begin
+with ``Thus'' (``Thus subtracting the empirical mean \ldots\ Thus the sample
+variance of the paired plug-in influences is consistent''). Merge them or change
+one opening. Severity: style, optional.
+\item \textbf{(A6) Order of S1.6.} S1.6 is titled ``Reduced moments and proof of
+Corollary~2'' but opens with the secondary cross-moment $C$ of Supplement S3.1.
+Moving the $C$ paragraph to the end would let the section open with the proof it
+is named after. Severity: structure, optional.
+\item \textbf{(A7) ``changes'' $\to$ ``may change'' in Section~4} (your finding).
+$\mathcal N$ is sufficient but not necessary for no sign change: the identity (11)
+holds whenever each fitted reference lies in the gap between the negative and
+positive observations of its margin, which happens in samples outside $\mathcal N$
+(N72). Replace ``Outside $\mathcal N$ some residual changes sign, and the identity
+need not hold'' by ``Outside $\mathcal N$ some residual may change sign, and the
+identity need not hold''. Optional longer form in N72. Severity: wording,
+precision.
+\end{enumerate}
+
+\end{document}
